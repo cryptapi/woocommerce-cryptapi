@@ -3,12 +3,12 @@
 Plugin Name: CryptAPI – Crypto Payment Gateway for WooCommerce
 Plugin URI: https://github.com/cryptapi/woocommerce-cryptapi
 Description: Accept cryptocurrency payments on your WooCommerce website
-Version: 5.2.7
-Requires at least: 5.8
-Tested up to: 7.1.2
-WC requires at least: 5.8
-WC tested up to: 11.1.2
-Requires PHP: 7.2
+Version: 5.2.8
+Requires at least: 7.0
+Tested up to: 7.1.5
+WC requires at least: 11.1
+WC tested up to: 11.3.1
+Requires PHP: 7.4
 Author: cryptapi
 Author URI: https://cryptapi.io/
 License: MIT
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-define('CRYPTAPI_PLUGIN_VERSION', '5.2.7');
+define('CRYPTAPI_PLUGIN_VERSION', '5.2.8');
 define('CRYPTAPI_PLUGIN_PATH', plugin_dir_path(__FILE__));
 define('CRYPTAPI_PLUGIN_URL', plugin_dir_url(__FILE__));
 

@@ -105,17 +105,17 @@ class WC_CryptAPI_Gateway extends \WC_Payment_Gateway
                 'coins'   => $coins,
                 'expires' => $now + 3600,
             ], false);
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             // We don't want to reset the cache if we can't load the coins.
         }
     }
 
     static function load_coins() {
         $cache = get_option('cryptapi_coins_cache', []);
-        $now   = time();
 
         try {
-            if (!empty($cache['coins']) && isset($cache['expires']) && $cache['expires'] > $now) {
+            // An empty list is a valid entry too: it means the last fetch failed.
+            if (isset($cache['coins'], $cache['expires']) && is_array($cache['coins']) && $cache['expires'] > time()) {
                 $coins = $cache['coins'];
             } else {
                 $coins = \CryptAPI\Utils\Api::get_supported_coins();
@@ -126,21 +126,22 @@ class WC_CryptAPI_Gateway extends \WC_Payment_Gateway
 
                 update_option('cryptapi_coins_cache', [
                     'coins'   => $coins,
-                    'expires' => $now + 3600,
+                    'expires' => time() + 3600,
                 ], false);
             }
+        } catch (\Throwable $e) {
+            // This runs on every request, so never let it take the site down.
+            // Keep the old list (or none) and wait 5 minutes before asking the
+            // API again, so an outage doesn't send every page load to it.
+            $coins = !empty($cache['coins']) && is_array($cache['coins']) ? $cache['coins'] : [];
 
-            if (isset($coins['xmr'])) {
-                unset($coins['xmr']);
-            }
-
-            return $coins;
-        } catch (Exception $e) {
-            if (!empty($cache['coins'])) {
-                return $cache['coins'];
-            }
-            return [];
+            update_option('cryptapi_coins_cache', [
+                'coins'   => $coins,
+                'expires' => time() + 300,
+            ], false);
         }
+
+        return $coins;
     }
 
     public function handle_admin_refresh_coins() {

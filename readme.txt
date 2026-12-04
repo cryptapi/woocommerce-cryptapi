@@ -1,12 +1,12 @@
 === CryptAPI – Crypto Payment Gateway for WooCommerce ===
 Contributors: cryptapi
 Tags: crypto payments, bitcoin, usdt, usdc, stablecoin
-Requires at least: 5.8
-Tested up to: 7.1.2
-Stable tag: 5.2.7
-Requires PHP: 7.2
-WC requires at least: 5.8
-WC tested up to: 11.1.2
+Requires at least: 7.0
+Tested up to: 7.1.5
+Stable tag: 5.2.8
+Requires PHP: 7.4
+WC requires at least: 11.1
+WC tested up to: 11.3.1
 License: MIT
 
 Accept Bitcoin, Ethereum, USDT, USDC, Solana and other cryptocurrency payments in WooCommerce. No sign-up: funds go straight to your wallet.
@@ -475,6 +475,9 @@ The easiest and fastest way is via our live chat on our [website](https://crypta
 * Button to hide the domain verification notice
 
 = 5.2.7 =
+* Bugfixes
+
+= 5.2.8 =
 * Bugfixes
 
 == Upgrade Notice ==

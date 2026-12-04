@@ -68,7 +68,7 @@ class WC_CryptAPI_Payments extends AbstractPaymentMethodType {
         if ($load_coins && is_array($configured_coins)) {
             foreach ($configured_coins as $coin) {
                 // Skip coins that are no longer in the live supported list
-                // (a delisted token, or 'xmr' which load_coins() removes):
+                // (such as a delisted token):
                 // array_merge(..., null) would otherwise fatal the whole
                 // Blocks checkout for that store.
                 if (!isset($load_coins[$coin]) || !is_array($load_coins[$coin])) {
