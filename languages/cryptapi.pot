@@ -283,13 +283,14 @@ msgstr ""
 msgid "24 Hours"
 msgstr ""
 
-#: controllers/CryptAPI.php:396
+#: controllers/CryptAPI.php:611
+#, php-format
 msgid ""
-"Selects the amount of time the user has to  pay for the order. %1$s When "
-"this time is over, order will be marked as \"Cancelled\" and every paid "
-"value will be ignored. %1$s %2$s Notice: %3$s If the user still sends money "
-"to the generated address, value will still be redirected to you. %1$s %4$s "
-"Warning: %3$s We do not advice more than 1 Hour."
+"Set how long customers have to pay for an order. %1$s When the time runs "
+"out, the order is marked as \"Cancelled\" and any payments are ignored. %1$s"
+" %2$s Notice: %3$s Funds sent to the generated address are still forwarded "
+"to you. %1$s %4$s Warning: %3$s We do not recommend a timeout longer than 1 "
+"hour."
 msgstr ""
 
 #: controllers/CryptAPI.php:399
@@ -666,4 +667,8 @@ msgid ""
 "not completed yet. It completes once a valid total is available and "
 "confirmed payments cover it, which may need another confirmed callback or "
 "the \"Check for Callbacks\" button."
+msgstr ""
+
+#: controllers/CryptAPI.php:1626
+msgid "Please complete your payment using the details below."
 msgstr ""

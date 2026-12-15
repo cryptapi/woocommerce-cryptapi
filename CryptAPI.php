@@ -3,11 +3,11 @@
 Plugin Name: CryptAPI – Crypto Payment Gateway for WooCommerce
 Plugin URI: https://github.com/cryptapi/woocommerce-cryptapi
 Description: Accept cryptocurrency payments on your WooCommerce website
-Version: 5.2.8
+Version: 6.0.0
 Requires at least: 7.0
-Tested up to: 7.1.5
+Tested up to: 7.2
 WC requires at least: 11.1
-WC tested up to: 11.3.1
+WC tested up to: 11.3.2
 Requires PHP: 7.4
 Author: cryptapi
 Author URI: https://cryptapi.io/
@@ -19,7 +19,8 @@ if (!defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-define('CRYPTAPI_PLUGIN_VERSION', '5.2.8');
+define('CRYPTAPI_PLUGIN_VERSION', '6.0.0');
+define('CRYPTAPI_PLUGIN_FILE', __FILE__);
 define('CRYPTAPI_PLUGIN_PATH', plugin_dir_path(__FILE__));
 define('CRYPTAPI_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -70,7 +71,10 @@ add_action('plugins_loaded', function () {
     // inside the constructor and init_form_fields() run after the textdomain is
     // available. WP 6.7+ refuses to JIT-load translations before `init`.
     add_action('init', function () {
-        new \CryptAPI\Controllers\WC_CryptAPI_Gateway();
+        $gateway = new \CryptAPI\Controllers\WC_CryptAPI_Gateway();
+        add_action('wp_enqueue_scripts', [$gateway, 'maybe_enqueue_receipt_styles']);
+        add_action('wp_enqueue_scripts', [$gateway, 'maybe_enqueue_checkout_assets']);
+        add_action('woocommerce_before_thankyou', [$gateway, 'prepare_early_thankyou'], 10, 1);
     }, 5);
 });
 

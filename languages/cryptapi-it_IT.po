@@ -482,19 +482,20 @@ msgstr ""
 " Rendi predefinito quello che vuoi mostrare oppure nascondi quello che non "
 "desideri"
 
-#: controllers/CryptAPI.php:396
+#: controllers/CryptAPI.php:611
+#, php-format
 msgid ""
-"Selects the amount of time the user has to  pay for the order. %1$s When "
-"this time is over, order will be marked as \"Cancelled\" and every paid "
-"value will be ignored. %1$s %2$s Notice: %3$s If the user still sends money "
-"to the generated address, value will still be redirected to you. %1$s %4$s "
-"Warning: %3$s We do not advice more than 1 Hour."
+"Set how long customers have to pay for an order. %1$s When the time runs "
+"out, the order is marked as \"Cancelled\" and any payments are ignored. %1$s"
+" %2$s Notice: %3$s Funds sent to the generated address are still forwarded "
+"to you. %1$s %4$s Warning: %3$s We do not recommend a timeout longer than 1 "
+"hour."
 msgstr ""
-"Seleziona la quantità di tempo che l'utente deve pagare per l'ordine. %1$s "
-"Trascorso questo tempo, l'ordine verrà contrassegnato come \"Annullato\" e "
-"ogni valore pagato verrà ignorato. %1$s %2$s Avviso: %3$s Se l'utente invia "
-"ancora denaro all'indirizzo generato, il valore verrà comunque reindirizzato"
-" a te. %1$s %4$s Avviso: %3$s Non consigliamo più di 1 ora."
+"Imposta il tempo a disposizione dei clienti per pagare l’ordine. %1$s Alla "
+"scadenza, l’ordine viene contrassegnato come «Annullato» e i pagamenti non "
+"vengono più presi in considerazione. %1$s %2$s Nota: %3$s I fondi inviati "
+"all’indirizzo generato ti vengono comunque trasferiti. %1$s %4$s Attenzione:"
+" %3$s Sconsigliamo di impostare un limite superiore a un’ora."
 
 #: controllers/CryptAPI.php:359
 msgid ""
@@ -799,3 +800,6 @@ msgstr ""
 "disponibile un totale valido e i pagamenti confermati lo copriranno, il che "
 "può richiedere un’altra callback confermata o il pulsante “Controlla le "
 "Callback”."
+
+msgid "Please complete your payment using the details below."
+msgstr "Completa il pagamento utilizzando i dati riportati di seguito."

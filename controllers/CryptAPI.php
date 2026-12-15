@@ -12,6 +12,7 @@ use Exception;
 class WC_CryptAPI_Gateway extends \WC_Payment_Gateway
 {
     private static $HAS_TRIGGERED = false;
+    private $pending_early_thankyou_order_id = null;
 
     const BLOCKBEE_PLUGIN_URL = 'https://wordpress.org/plugins/blockbee-cryptocurrency-payment-gateway/';
     const VERIFY_DOMAIN_URL = 'https://cryptapi.io/verify_domain/';
@@ -23,7 +24,6 @@ class WC_CryptAPI_Gateway extends \WC_Payment_Gateway
     public $description;
     public $api_key;
     public $qrcode_size;
-    public $qrcode_default;
     public $qrcode_setting;
     public $coins;
     public $show_branding;
@@ -250,45 +250,85 @@ class WC_CryptAPI_Gateway extends \WC_Payment_Gateway
         <div style='margin-top: .5rem;'>
             <?php echo __("If you enjoy this plugin please <b><a href='https://wordpress.org/support/plugin/cryptapi-payment-gateway-for-woocommerce/reviews/#new-post' target='_blank'>rate and review it</a></b>!", "cryptapi") ?>
         </div>
-        <script type="text/javascript">
-            jQuery(document).ready(function ($) {
-                // Tolerance field validation
-                var $toleranceField = $('#woocommerce_cryptapi_tolerance');
+        <?php
+        $tolerance_config = array(
+            'invalidMsg' => __('Tolerance must be an integer between 0 and 10.', 'cryptapi'),
+            'alertMsg' => __('Please enter a valid tolerance percentage (0-10).', 'cryptapi'),
+        );
+        $encoded_tolerance_config = function_exists('wp_json_encode')
+            ? wp_json_encode($tolerance_config, JSON_HEX_TAG | JSON_HEX_AMP)
+            : json_encode($tolerance_config, JSON_HEX_TAG | JSON_HEX_AMP);
+        ?>
+        <script>
+            (function (cfg) {
+                function isValidTolerance(field) {
+                    if (field && field.validity && field.validity.badInput) {
+                        return false;
+                    }
+                    var raw = field && field.value != null ? String(field.value) : '';
+                    if (raw === '') {
+                        return true;
+                    }
+                    if (!/^\d+$/.test(raw)) {
+                        return false;
+                    }
+                    var num = parseInt(raw, 10);
+                    return num >= 0 && num <= 10;
+                }
 
-                if ($toleranceField.length) {
-                    // Validate on input
-                    $toleranceField.on('input change', function() {
-                        var value = $(this).val();
-                        var numValue = parseInt(value, 10);
+                function init() {
+                    var toleranceField = document.getElementById('woocommerce_cryptapi_tolerance');
+                    if (!toleranceField || toleranceField.dataset.cryptapiBound === '1') {
+                        return;
+                    }
+                    toleranceField.dataset.cryptapiBound = '1';
 
-                        // Check if it's a valid integer
-                        if (value !== '' && (!Number.isInteger(parseFloat(value)) || numValue < 0 || numValue > 10)) {
-                            $(this).css('border-color', 'red');
-
-                            // Show error message if it doesn't exist
-                            if (!$(this).next('.tolerance-error').length) {
-                                $(this).after('<p class="tolerance-error" style="color: red; margin-top: 5px;"><?php echo esc_js(__("Tolerance must be an integer between 0 and 10.", "cryptapi")); ?></p>');
+                    var updateToleranceFeedback = function () {
+                        var valid = isValidTolerance(toleranceField);
+                        var next = toleranceField.nextElementSibling;
+                        var hasError = Boolean(next && next.classList && next.classList.contains('tolerance-error'));
+                        if (!valid) {
+                            toleranceField.style.borderColor = 'red';
+                            if (!hasError) {
+                                var err = document.createElement('p');
+                                err.className = 'tolerance-error';
+                                err.style.color = 'red';
+                                err.style.marginTop = '5px';
+                                err.textContent = cfg.invalidMsg;
+                                toleranceField.insertAdjacentElement('afterend', err);
                             }
                         } else {
-                            $(this).css('border-color', '');
-                            $(this).next('.tolerance-error').remove();
+                            toleranceField.style.borderColor = '';
+                            if (hasError) {
+                                next.remove();
+                            }
                         }
-                    });
+                        return valid;
+                    };
 
-                    // Validate on form submit
-                    $('form').on('submit', function(e) {
-                        var value = $toleranceField.val();
-                        var numValue = parseInt(value, 10);
+                    toleranceField.addEventListener('input', updateToleranceFeedback);
+                    toleranceField.addEventListener('change', updateToleranceFeedback);
 
-                        if (value !== '' && (!Number.isInteger(parseFloat(value)) || numValue < 0 || numValue > 10)) {
-                            e.preventDefault();
-                            $toleranceField.focus();
-                            alert('<?php echo esc_js(__("Please enter a valid tolerance percentage (0-10).", "cryptapi")); ?>');
-                            return false;
-                        }
-                    });
+                    var owningForm = toleranceField.form || toleranceField.closest('form');
+                    if (owningForm) {
+                        owningForm.addEventListener('submit', function (e) {
+                            if (!updateToleranceFeedback()) {
+                                e.preventDefault();
+                                toleranceField.focus();
+                                if (typeof window.alert === 'function') {
+                                    window.alert(cfg.alertMsg);
+                                }
+                            }
+                        });
+                    }
                 }
-            });
+
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', init, { once: true });
+                } else {
+                    init();
+                }
+            })(<?php echo is_string($encoded_tolerance_config) ? $encoded_tolerance_config : '{}'; ?>);
         </script>
         <div style="margin-top: 1.5rem">
             <a href="https://uk.trustpilot.com/review/cryptapi.io" target="_blank">
@@ -390,7 +430,6 @@ class WC_CryptAPI_Gateway extends \WC_Payment_Gateway
         $this->description = $this->get_option('description');
         $this->api_key = $this->get_option('api_key');
         $this->qrcode_size = $this->get_option('qrcode_size');
-        $this->qrcode_default = $this->get_option('qrcode_default') === 'yes';
         $this->qrcode_setting = $this->get_option('qrcode_setting');
         $this->coins = $this->get_option('coins');
         $this->show_branding = $this->get_option('show_branding') === 'yes';
@@ -510,12 +549,6 @@ class WC_CryptAPI_Gateway extends \WC_Payment_Gateway
                     ),
                     'description' => sprintf(esc_attr(__('Set the CryptAPI service fee you want to charge the costumer. %1$s %2$s Note: %3$s Fee you want to charge your costumers (to cover CryptAPI\'s fees fully or partially).', 'cryptapi')), '<br/>', '<strong>', '</strong>')
                 ),
-                'qrcode_default' => array(
-                    'title' => esc_attr(__('QR Code by default', 'cryptapi')),
-                    'type' => 'checkbox',
-                    'label' => esc_attr(__('Show the QR Code by default', 'cryptapi')),
-                    'default' => 'yes'
-                ),
                 'qrcode_size' => array(
                     'title' => esc_attr(__('QR Code size', 'cryptapi')),
                     'type' => 'number',
@@ -575,7 +608,7 @@ class WC_CryptAPI_Gateway extends \WC_Payment_Gateway
                         '64800' => esc_attr(__('18 Hours', 'cryptapi')),
                         '86400' => esc_attr(__('24 Hours', 'cryptapi')),
                     ),
-                    'description' => sprintf(esc_attr(__('Selects the amount of time the user has to  pay for the order. %1$s When this time is over, order will be marked as "Cancelled" and every paid value will be ignored. %1$s %2$s Notice: %3$s If the user still sends money to the generated address, value will still be redirected to you. %1$s %4$s Warning: %3$s We do not advice more than 1 Hour.', 'cryptapi')), '<br/>', '<strong>', '</strong>', '<strong style="color: #f44336;">'),
+                    'description' => sprintf(esc_attr(__('Set how long customers have to pay for an order. %1$s When the time runs out, the order is marked as "Cancelled" and any payments are ignored. %1$s %2$s Notice: %3$s Funds sent to the generated address are still forwarded to you. %1$s %4$s Warning: %3$s We do not recommend a timeout longer than 1 hour.', 'cryptapi')), '<br/>', '<strong>', '</strong>', '<strong style="color: #f44336;">'),
                 ),
                 'virtual_complete' => array(
                     'title' => esc_attr(__('Completed status for virtual products', 'cryptapi')),
@@ -665,65 +698,83 @@ class WC_CryptAPI_Gateway extends \WC_Payment_Gateway
             <?php
             return;
         }
-        ?>
-        <div class="form-row form-row-wide">
-            <p><?php echo esc_attr($this->description); ?></p>
-            <ul style="margin-top: 7px; list-style: none outside;">
-                <?php
-                if (!empty($this->coins) && is_array($this->coins)) {
-                    $selected = WC()->session->get('cryptapi_coin');
-                    ?>
-                    <li>
-                        <select name="cryptapi_coin" id="payment_cryptapi_coin" class="input-control"
-                                style="display:block; margin-top: 10px">
-                            <option value="none"><?php echo esc_attr(__('Please select a Cryptocurrency', 'cryptapi')) ?></option>
-                            <?php
-                            foreach ($this->coins as $val) {
-                                $addr = $this->{$val . '_address'};
-                                $apikey = $this->api_key;
-                                if (!empty($addr) || !empty($apikey)) { ?>
-                                    <option data-image="<?php echo esc_url($load_coins[$val]['logo']); ?>"
-                                            value="<?php echo esc_attr($val); ?>" <?php
-                                    if (!empty($selected) && $selected === $val) {
-                                        echo esc_attr("selected='true'");
-                                    }
-                                    $crypto_name = is_array($load_coins[$val]) ? $load_coins[$val]['name'] : $load_coins[$val];
-                                    ?>> <?php echo esc_attr(__('Pay with', 'cryptapi') . ' ' . $crypto_name); ?></option>
-                                    <?php
-                                }
-                            }
-                            ?>
-                        </select>
-                    </li>
-                    <?php
-                } ?>
-            </ul>
-        </div>
-        <?php
-        if ($this->show_crypto_logos) {
-            ?>
-            <script>
-                if (typeof jQuery.fn.selectWoo !== 'undefined') {
-                    jQuery('#payment_cryptapi_coin').selectWoo({
-                        minimumResultsForSearch: -1,
-                        templateResult: formatState
-                    })
 
-                    function formatState(opt) {
-                        if (!opt.id) {
-                            return opt.text
-                        }
-                        let optImage = jQuery(opt.element).attr('data-image')
-                        if (!optImage) {
-                            return opt.text
-                        } else {
-                            return jQuery('<span style="display:flex; align-items:center;"><img style="margin-right: 8px" src="' + optImage + '" width="24px" alt="' + opt.text + '" /> ' + opt.text + '</span>')
-                        }
+        $has_picker = !empty($this->coins) && is_array($this->coins);
+        $rendered_coins = [];
+        if ($has_picker && is_array($load_coins)) {
+            $apikey = $this->api_key;
+            foreach ($this->coins as $val) {
+                if (!isset($load_coins[$val]) || !is_array($load_coins[$val])) {
+                    continue;
+                }
+                $addr = $this->{$val . '_address'};
+                if (!empty($addr) || !empty($apikey)) {
+                    $rendered_coins[$val] = $load_coins[$val];
+                }
+            }
+        }
+
+        $selected = (function_exists('WC') && WC() && WC()->session) ? (string) WC()->session->get('cryptapi_coin') : '';
+        $show_logos = (bool) $this->show_crypto_logos;
+        $selected_logo = '';
+        if ($show_logos && $selected !== '' && isset($rendered_coins[$selected]['logo'])) {
+            $selected_logo = esc_url($rendered_coins[$selected]['logo']);
+        }
+
+        $is_order_pay = function_exists('is_checkout_pay_page') && is_checkout_pay_page();
+        if ($has_picker) {
+            $this->enqueue_picker_style();
+            if (!$is_order_pay || $show_logos) {
+                $this->enqueue_checkout_script();
+            }
+        } elseif ($this->has_checkout_fee() && !$is_order_pay) {
+            $this->enqueue_checkout_script();
+        }
+        ?>
+        <div class="form-row form-row-wide cryptapi-payment-selection">
+            <p class="cryptapi-picker-description"><?php echo esc_html($this->description); ?></p>
+            <?php
+            if ($has_picker) {
+                $wrap_classes = 'cryptapi-coin-select-wrap';
+                if ($show_logos) {
+                    $wrap_classes .= ' has-logos';
+                    if ($selected_logo !== '') {
+                        $wrap_classes .= ' has-selected-logo';
                     }
                 }
-            </script>
-            <?php
-        }
+                ?>
+                <ul class="cryptapi-coin-list">
+                    <li>
+                        <label class="cryptapi-sr-only" for="payment_cryptapi_coin">
+                            <?php echo esc_html__('Please select a Cryptocurrency', 'cryptapi'); ?>
+                        </label>
+                        <div class="<?php echo esc_attr($wrap_classes); ?>"<?php echo $show_logos ? ' data-show-logos="1"' : ''; ?>>
+                            <?php if ($show_logos) : ?>
+                                <span class="cryptapi-coin-preview" aria-hidden="true"<?php echo $selected_logo === '' ? ' hidden' : ''; ?>>
+                                    <img class="cryptapi-coin-preview-img"<?php echo $selected_logo !== '' ? ' src="' . esc_url($selected_logo) . '"' : ''; ?> alt="" width="20" height="20" />
+                                </span>
+                            <?php endif; ?>
+                            <select name="cryptapi_coin" id="payment_cryptapi_coin" class="input-control cryptapi-coin-select">
+                                <option value="none"<?php selected($selected === '' || $selected === 'none', true); ?>><?php echo esc_html__('Please select a Cryptocurrency', 'cryptapi'); ?></option>
+                                <?php
+                                foreach ($rendered_coins as $val => $coin_data) {
+                                    $logo_url = isset($coin_data['logo']) ? esc_url($coin_data['logo']) : '';
+                                    $crypto_name = isset($coin_data['name']) ? (string) $coin_data['name'] : strtoupper((string) $val);
+                                    $option_label = __('Pay with', 'cryptapi') . ' ' . $crypto_name;
+                                    ?>
+                                    <option<?php echo ($show_logos && $logo_url !== '') ? ' data-image="' . $logo_url . '"' : ''; ?> value="<?php echo esc_attr($val); ?>"<?php selected($selected, $val); ?>><?php echo esc_html($option_label); ?></option>
+                                    <?php
+                                }
+                                ?>
+                            </select>
+                        </div>
+                    </li>
+                </ul>
+                <?php
+            }
+            ?>
+        </div>
+        <?php
     }
 
     function validate_fields()
@@ -1030,6 +1081,7 @@ class WC_CryptAPI_Gateway extends \WC_Payment_Gateway
             $data = [
                 'is_paid' => $order->is_paid(),
                 'is_pending' => $cryptapi_pending,
+                'prompt_order_eligible' => $order->has_status(array('pending', 'on-hold')) && (float)$order_total > 0,
                 'qr_code_value' => $order->get_meta('cryptapi_qr_code_value'),
                 'cancelled' => (int)$order->get_meta('cryptapi_cancelled'),
                 'coin' => strtoupper($order->get_meta('cryptapi_currency')),
@@ -1305,8 +1357,202 @@ class WC_CryptAPI_Gateway extends \WC_Payment_Gateway
         }
     }
 
+    private function asset_url($relative_path)
+    {
+        if (function_exists('plugins_url') && defined('CRYPTAPI_PLUGIN_FILE')) {
+            return plugins_url($relative_path, CRYPTAPI_PLUGIN_FILE);
+        }
+
+        return CRYPTAPI_PLUGIN_URL . ltrim($relative_path, '/');
+    }
+
+    public function enqueue_receipt_style()
+    {
+        wp_enqueue_style(
+            'ca-loader-css',
+            $this->asset_url('static/cryptapi.css'),
+            array(),
+            CRYPTAPI_PLUGIN_VERSION
+        );
+    }
+
+    public function maybe_enqueue_receipt_styles()
+    {
+        if (!function_exists('is_order_received_page') || !is_order_received_page()) {
+            return;
+        }
+
+        $raw_order_id = function_exists('get_query_var') ? get_query_var('order-received', '') : '';
+        if (($raw_order_id === '' || $raw_order_id === null) && isset($GLOBALS['wp']->query_vars['order-received'])) {
+            $raw_order_id = $GLOBALS['wp']->query_vars['order-received'];
+        }
+
+        if ((!is_int($raw_order_id) && !is_string($raw_order_id)) || preg_match('/\A[0-9]+\z/', (string) $raw_order_id) !== 1) {
+            return;
+        }
+
+        $order_id = (int) $raw_order_id;
+        if ($order_id <= 0) {
+            return;
+        }
+
+        if (!isset($_GET['key']) || !is_string($_GET['key'])) {
+            return;
+        }
+
+        $order_key = function_exists('wp_unslash') ? wp_unslash($_GET['key']) : $_GET['key'];
+        $order_key = function_exists('wc_clean') ? wc_clean($order_key) : sanitize_text_field($order_key);
+        if (!is_string($order_key) || $order_key === '') {
+            return;
+        }
+
+        if (!function_exists('wc_get_order')) {
+            return;
+        }
+
+        $order = wc_get_order($order_id);
+        if (!$order instanceof \WC_Order) {
+            return;
+        }
+
+        if (!$order->key_is_valid($order_key)) {
+            return;
+        }
+
+        if ($order->get_payment_method() !== $this->id) {
+            return;
+        }
+
+        $this->enqueue_receipt_style();
+    }
+
+    private function receipt_init_script($ajax_url)
+    {
+        $encoded_url = function_exists('wp_json_encode')
+            ? wp_json_encode($ajax_url, JSON_HEX_TAG | JSON_HEX_AMP)
+            : json_encode($ajax_url, JSON_HEX_TAG | JSON_HEX_AMP);
+
+        if (!is_string($encoded_url)) {
+            return '';
+        }
+
+        return '(function(u){function r(){if(window.cryptapiReceipt&&typeof window.cryptapiReceipt.init==="function"){window.cryptapiReceipt.init(u);}else{window.__cryptapiReceiptUrl=u;}}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",r,{once:true});}else{r();}})(' . $encoded_url . ');';
+    }
+
+    private static function is_zero_amount($value): bool
+    {
+        if (is_int($value)) {
+            return $value === 0;
+        }
+
+        if (is_float($value)) {
+            return is_finite($value) && $value === 0.0;
+        }
+
+        if (!is_string($value)) {
+            return false;
+        }
+
+        return preg_match('/\A0+(?:\.0+)?\z/', $value) === 1;
+    }
+
+    private function disarm_early_thankyou()
+    {
+        $this->pending_early_thankyou_order_id = null;
+        remove_action('woocommerce_after_template_part', array($this, 'render_classic_early_thankyou'), 10);
+        remove_filter('render_block_woocommerce/order-confirmation-status', array($this, 'append_blocks_early_thankyou'), 10);
+    }
+
+    public function prepare_early_thankyou($order_id)
+    {
+        $this->disarm_early_thankyou();
+
+        if (WC_CryptAPI_Gateway::$HAS_TRIGGERED || !is_order_received_page()) {
+            return;
+        }
+
+        $raw_query_id = get_query_var('order-received', '');
+        if (($raw_query_id === '' || $raw_query_id === null) && isset($GLOBALS['wp']->query_vars['order-received'])) {
+            $raw_query_id = $GLOBALS['wp']->query_vars['order-received'];
+        }
+
+        if (
+            (!is_int($order_id) && !is_string($order_id)) ||
+            (!is_int($raw_query_id) && !is_string($raw_query_id)) ||
+            preg_match('/\A[0-9]+\z/', (string) $order_id) !== 1 ||
+            preg_match('/\A[0-9]+\z/', (string) $raw_query_id) !== 1 ||
+            (int) $order_id <= 0 ||
+            (int) $raw_query_id !== (int) $order_id
+        ) {
+            return;
+        }
+
+        $order_id = (int) $order_id;
+        $order = wc_get_order($order_id);
+        if (!$order instanceof \WC_Order || $order->get_payment_method() !== $this->id || $order->has_status('failed')) {
+            return;
+        }
+
+        $this->pending_early_thankyou_order_id = $order_id;
+        add_action('woocommerce_after_template_part', array($this, 'render_classic_early_thankyou'), 10, 4);
+        add_filter('render_block_woocommerce/order-confirmation-status', array($this, 'append_blocks_early_thankyou'), 10, 1);
+    }
+
+    public function render_classic_early_thankyou($template_name, $template_path = '', $located = '', $args = array())
+    {
+        if ($template_name !== 'checkout/order-received.php') {
+            return;
+        }
+
+        if ($this->pending_early_thankyou_order_id === null || WC_CryptAPI_Gateway::$HAS_TRIGGERED) {
+            $this->disarm_early_thankyou();
+            return;
+        }
+
+        if (
+            !is_array($args) ||
+            !isset($args['order']) ||
+            !$args['order'] instanceof \WC_Order ||
+            (int) $args['order']->get_id() !== $this->pending_early_thankyou_order_id
+        ) {
+            return;
+        }
+
+        $this->thankyou_page($this->pending_early_thankyou_order_id);
+    }
+
+    public function append_blocks_early_thankyou($block_content)
+    {
+        if (
+            $this->pending_early_thankyou_order_id === null ||
+            WC_CryptAPI_Gateway::$HAS_TRIGGERED ||
+            !is_string($block_content) ||
+            trim($block_content) === ''
+        ) {
+            $this->disarm_early_thankyou();
+            return $block_content;
+        }
+
+        ob_start();
+        try {
+            $this->thankyou_page($this->pending_early_thankyou_order_id);
+            $panel_html = ob_get_clean();
+        } catch (\Throwable $e) {
+            if (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+            throw $e;
+        }
+
+        return is_string($panel_html) && trim($panel_html) !== ''
+            ? $block_content . '<div class="alignwide">' . $panel_html . '</div>'
+            : $block_content;
+    }
+
     function thankyou_page($order_id)
     {
+        $this->disarm_early_thankyou();
+
         if (WC_CryptAPI_Gateway::$HAS_TRIGGERED) {
             return;
         }
@@ -1338,9 +1584,9 @@ class WC_CryptAPI_Gateway extends \WC_Payment_Gateway
             'key' => $order->get_order_key(),
         ), home_url('/wp-admin/admin-ajax.php'));
 
-        wp_enqueue_script('ca-payment', CRYPTAPI_PLUGIN_URL . 'static/payment.js', array(), CRYPTAPI_PLUGIN_VERSION, true);
-        wp_add_inline_script('ca-payment', "jQuery(function() {let ajax_url = '{$ajax_url}'; setTimeout(function(){check_status(ajax_url)}, 500)})");
-        wp_enqueue_style('ca-loader-css', CRYPTAPI_PLUGIN_URL . 'static/cryptapi.css', false, CRYPTAPI_PLUGIN_VERSION);
+        wp_enqueue_script('ca-payment', $this->asset_url('static/payment.js'), array(), CRYPTAPI_PLUGIN_VERSION, true);
+        wp_add_inline_script('ca-payment', $this->receipt_init_script($ajax_url));
+        $this->enqueue_receipt_style();
 
         $allowed_to_value = array(
             'btc',
@@ -1360,219 +1606,213 @@ class WC_CryptAPI_Gateway extends \WC_Payment_Gateway
             $crypto_allowed_value = true;
         }
 
+        $coin_name = (isset($coins[$crypto_coin]['name']) && is_string($coins[$crypto_coin]['name']))
+            ? $coins[$crypto_coin]['name']
+            : strtoupper((string) $crypto_coin);
+        $qr_size = (int) $this->qrcode_size > 0 ? (int) $this->qrcode_size : 300;
+        $show_payment_prompt = $order->has_status(array('pending', 'on-hold'))
+            && !$order->is_paid()
+            && !(int) $order->get_meta('cryptapi_cancelled')
+            && is_string($address_in)
+            && trim($address_in) !== '';
         ?>
-        <div class="ca_payment-panel <?php echo esc_attr($color_scheme) ?>">
+        <div id="ca_payment_section" class="ca_payment-panel <?php echo esc_attr($color_scheme) ?>">
             <div class="ca_payment_details">
                 <?php
                 if ($total > 0) {
                     ?>
                     <div class="ca_payments_wrapper">
-                        <div class="ca_qrcode_wrapper" style="<?php
-                        if ($this->qrcode_default) {
-                            echo 'display: block';
-                        } else {
-                            echo 'display: none';
-                        }
-                        ?>; width: <?php echo (int)$this->qrcode_size + 20; ?>px;">
-                            <?php
-                            if ($crypto_allowed_value == true) {
-                                ?>
-                                <div class="inner-wrapper">
-                                    <figure>
-                                        <?php
-                                        if ($qr_code_setting != 'hide_ammount') {
-                                            ?>
-                                            <img class="ca_qrcode no_value" <?php
-                                            if ($qr_code_setting == 'ammount') {
-                                                echo 'style="display:none;"';
-                                            }
-                                            ?> src="data:image/png;base64,<?php echo esc_attr($qr_code_img); ?>"
-                                                 alt="<?php echo esc_attr(__('QR Code without value', 'cryptapi')); ?>"/>
-                                            <?php
-                                        }
-                                        if ($qr_code_setting != 'hide_without_ammount') {
-                                            ?>
-                                            <img class="ca_qrcode value" <?php
-                                            if ($qr_code_setting == 'without_ammount') {
-                                                echo 'style="display:none;"';
-                                            }
-                                            ?> src="data:image/png;base64,<?php echo esc_attr($qr_code_img_value); ?>"
-                                                 alt="<?php echo esc_attr(__('QR Code with value', 'cryptapi')); ?>"/>
-                                            <?php
-                                        }
-                                        ?>
-                                        <div class="ca_qrcode_coin">
-                                            <?php echo esc_attr(strtoupper($coins[$crypto_coin]['name'])); ?>
-                                        </div>
-                                    </figure>
-                                    <?php
-                                    if ($qr_code_setting != 'hide_ammount' && $qr_code_setting != 'hide_without_ammount') {
-                                        ?>
-                                        <div class="ca_qrcode_buttons">
-                                        <?php
-                                        if ($qr_code_setting != 'hide_without_ammount') {
-                                            ?>
-                                            <button class="ca_qrcode_btn no_value <?php
-                                            if ($qr_code_setting == 'without_ammount') {
-                                                echo " active";
-                                            }
-                                            ?>"
-                                                    aria-label="<?php echo esc_attr(__('Show QR Code without value', 'cryptapi')); ?>">
-                                                <?php echo esc_attr(__('ADDRESS', 'cryptapi')); ?>
-                                            </button>
-                                            <?php
-                                        }
-                                        if ($qr_code_setting != 'hide_ammount') {
-                                            ?>
-                                            <button class="ca_qrcode_btn value<?php
-                                            if ($qr_code_setting == 'ammount') {
-                                                echo " active";
-                                            }
-                                            ?>"
-                                                    aria-label="<?php echo esc_attr(__('Show QR Code with value', 'cryptapi')); ?>">
-                                                <?php echo esc_attr(__('WITH AMOUNT', 'cryptapi')); ?>
-                                            </button>
-                                            </div>
-                                            <?php
-                                        }
-                                    }
-                                    ?>
+                        <?php if ($show_payment_prompt) { ?>
+                            <p class="ca_payment_prompt" hidden><?php echo esc_html__('Please complete your payment using the details below.', 'cryptapi'); ?></p>
+                        <?php } ?>
+                        <div class="ca_payments_main">
+                            <div class="ca_details_box">
+                                <div class="ca_details_heading">
+                                    <h2 class="ca_coin_heading"><?php echo esc_html($coin_name); ?></h2>
+                                    <div class="ca_loader" aria-hidden="true"></div>
                                 </div>
-                                <?php
-                            } else {
-                                ?>
-                                <div class="inner-wrapper">
-                                    <figure>
-                                        <img class="ca_qrcode no_value"
-                                             src="data:image/png;base64,<?php echo esc_attr($qr_code_img); ?>"
-                                             alt="<?php echo esc_attr(__('QR Code without value', 'cryptapi')); ?>"/>
-                                        <div class="ca_qrcode_coin">
-                                            <?php echo esc_attr(strtoupper($coins[$crypto_coin]['name'])); ?>
-                                        </div>
-                                    </figure>
-                                    <div class="ca_qrcode_buttons">
-                                        <button class="ca_qrcode_btn no_value active"
-                                                aria-label="<?php echo esc_attr(__('Show QR Code without value', 'cryptapi')); ?>">
-                                            <?php echo esc_attr(__('ADDRESS', 'cryptapi')); ?>
+                                <div class="ca_details_text">
+                                    <button type="button" class="ca_copy ca_details_copy"
+                                            data-tocopy="<?php echo esc_attr($crypto_value); ?>">
+                                        <span><b class="ca_value"><?php echo esc_html($crypto_value); ?></b></span>
+                                        <span class="ca_ticker"><b><?php echo esc_html(strtoupper($crypto_coin)); ?></b></span>
+                                        <span class="ca_copy_affordance" aria-hidden="true">
+                                            <svg class="ca_icon_svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <g class="ca_copy_glyph">
+                                                    <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+                                                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+                                                </g>
+                                                <path class="ca_check_glyph" d="M4 12l5 5L20 6" pathLength="1" opacity="0"/>
+                                            </svg>
+                                        </span>
+                                        <span class="ca_tooltip ca_copy_icon_tooltip tip"><?php echo esc_html__('COPY', 'cryptapi'); ?></span>
+                                        <span class="ca_tooltip ca_copy_icon_tooltip success" role="status"
+                                              style="display: none"><?php echo esc_html__('COPIED!', 'cryptapi'); ?></span>
+                                    </button>
+                                    <div class="ca_fiat_equiv">&#8776; <?php echo esc_html($currency_symbol); ?><span class="ca_fiat_total"><?php echo esc_html($total); ?></span></div>
+                                </div>
+                                <div class="ca_payment_notification ca_notification_payment_received"
+                                     style="display: none;">
+                                    <?php echo sprintf(esc_attr(__('So far you sent %1s. Please send a new payment to complete the order, as requested above', 'cryptapi')),
+                                        '<strong><span class="ca_notification_ammount"></span></strong>'
+                                    ); ?>
+                                </div>
+                                <div class="ca_payment_notification ca_notification_remaining" style="display: none">
+                                    <?php echo '<strong>' . esc_attr(__('Notice', 'cryptapi')) . '</strong>: ' . sprintf(esc_attr(__('For technical reasons, the minimum amount for each transaction is %1s, so we adjusted the value by adding the remaining to it.', 'cryptapi')),
+                                            $min_tx . ' ' . esc_attr(strtoupper($coin_name)),
+                                            '<span class="ca_notification_remaining"></span>'
+                                        ); ?>
+                                </div>
+                                <div class="ca_address_section">
+                                    <div class="ca_address_label"><?php echo esc_html__('ADDRESS', 'cryptapi'); ?></div>
+                                    <div class="ca_details_input">
+                                        <span class="ca_address_value"><?php echo esc_html($address_in); ?></span>
+                                        <button type="button" class="ca_copy ca_copy_icon"
+                                                aria-label="<?php echo esc_attr(__('COPY', 'cryptapi')); ?>"
+                                                data-tocopy="<?php echo esc_attr($address_in); ?>">
+                                            <svg class="ca_icon_svg" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <g class="ca_copy_glyph">
+                                                    <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+                                                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+                                                </g>
+                                                <path class="ca_check_glyph" d="M4 12l5 5L20 6" pathLength="1" opacity="0"/>
+                                            </svg>
+                                            <span class="ca_tooltip ca_copy_icon_tooltip tip"><?php echo esc_html__('COPY', 'cryptapi'); ?></span>
+                                            <span class="ca_tooltip ca_copy_icon_tooltip success" role="status"
+                                                  style="display: none"><?php echo esc_html__('COPIED!', 'cryptapi'); ?></span>
                                         </button>
                                     </div>
                                 </div>
+                                <?php
+                                if (!empty($min_tx) && (float)$min_tx > 0) {
+                                    $min_tx_display = (strpos($min_tx, '.') !== false)
+                                        ? rtrim(rtrim($min_tx, '0'), '.')
+                                        : $min_tx;
+                                    ?>
+                                    <div class="ca_min_amount">
+                                        <?php echo sprintf(
+                                            esc_html__('Minimum amount per transaction: %s', 'cryptapi'),
+                                            '<strong>' . esc_html($min_tx_display) . ' ' . esc_html(strtoupper($coin_name)) . '</strong>'
+                                        ); ?>
+                                    </div>
+                                    <?php
+                                }
+                                if ((int)$this->refresh_value_interval != 0) {
+                                    ?>
+                                    <div class="ca_time_refresh">
+                                        <?php echo sprintf(esc_attr(__('The %1s conversion rate will be adjusted in', 'cryptapi')),
+                                            esc_attr(strtoupper($coin_name))
+                                        ); ?>
+                                        <span class="ca_time_seconds_count"
+                                              data-soon="<?php echo esc_attr(__('a moment', 'cryptapi')); ?>"
+                                              data-seconds="<?php echo esc_attr($conversion_timer); ?>"><?php echo esc_html($conversion_timer >= 3600 ? sprintf('%02d:%02d:%02d', intdiv($conversion_timer, 3600), intdiv($conversion_timer % 3600, 60), $conversion_timer % 60) : sprintf('%02d:%02d', intdiv($conversion_timer, 60), $conversion_timer % 60)); ?></span>
+                                    </div>
+                                    <?php
+                                }
+                                if ((int)$this->order_cancelation_timeout !== 0) {
+                                    ?>
+                                    <span class="ca_notification_cancel"
+                                          data-text="<?php echo esc_attr__('Order will be cancelled in less than a minute.', 'cryptapi'); ?>">
+                                        <?php echo sprintf(esc_attr(__('This order will be valid for %s', 'cryptapi')), '<strong><span class="ca_cancel_timer" data-timestamp="' . esc_attr($cancel_timer) . '">' . date('H:i', $cancel_timer) . '</span></strong>'); ?>
+                                    </span>
+                                    <?php
+                                }
+                                ?>
+                                <div class="ca_send_warning">
+                                    <?php echo esc_attr(__('Note: If using an exchange please add the exchange fee to the sent amount. Exchanges usually deduct the fee from the sent amount.', 'cryptapi')); ?>
+                                </div>
+                            </div>
 
-                                <?php
-                            }
-                            ?>
-                        </div>
-                        <div class="ca_details_box">
-                            <div class="ca_details_text">
-                                <?php echo esc_attr(__('PLEASE SEND', 'cryptapi')) ?>
-                                <button class="ca_copy ca_details_copy"
-                                        data-tocopy="<?php echo esc_attr($crypto_value); ?>">
-                                    <span><b class="ca_value"><?php echo esc_attr($crypto_value) ?></b></span>
-                                    <span><b><?php echo strtoupper(esc_attr($crypto_coin)) ?></b></span>
-                                    <span class="ca_tooltip ca_copy_icon_tooltip tip"><?php echo esc_attr(__('COPY', 'cryptapi')); ?></span>
-                                    <span class="ca_tooltip ca_copy_icon_tooltip success"
-                                          style="display: none"><?php echo esc_attr(__('COPIED!', 'cryptapi')); ?></span>
-                                </button>
-                                <strong>(<?php echo esc_attr($currency_symbol) . " <span class='ca_fiat_total'>" . esc_attr($total) . "</span>"; ?>
-                                    )</strong>
-                            </div>
-                            <div class="ca_payment_notification ca_notification_payment_received"
-                                 style="display: none;">
-                                <?php echo sprintf(esc_attr(__('So far you sent %1s. Please send a new payment to complete the order, as requested above', 'cryptapi')),
-                                    '<strong><span class="ca_notification_ammount"></span></strong>'
-                                ); ?>
-                            </div>
-                            <div class="ca_payment_notification ca_notification_remaining" style="display: none">
-                                <?php echo '<strong>' . esc_attr(__('Notice', 'cryptapi')) . '</strong>: ' . sprintf(esc_attr(__('For technical reasons, the minimum amount for each transaction is %1s, so we adjusted the value by adding the remaining to it.', 'cryptapi')),
-                                        $min_tx . ' ' . esc_attr(strtoupper($coins[$crypto_coin]['name'])),
-                                        '<span class="ca_notification_remaining"></span>'
-                                    ); ?>
-                            </div>
-                            <?php
-                            if ((int)$this->refresh_value_interval != 0) {
-                                ?>
-                                <div class="ca_time_refresh">
-                                    <?php echo sprintf(esc_attr(__('The %1s conversion rate will be adjusted in', 'cryptapi')),
-                                        esc_attr(strtoupper($coins[$crypto_coin]['name']))
-                                    ); ?>
-                                    <span class="ca_time_seconds_count"
-                                          data-soon="<?php echo esc_attr(__('a moment', 'cryptapi')); ?>"
-                                          data-seconds="<?php echo esc_attr($conversion_timer); ?>"><?php echo esc_html($conversion_timer >= 3600 ? sprintf('%02d:%02d:%02d', intdiv($conversion_timer, 3600), intdiv($conversion_timer % 3600, 60), $conversion_timer % 60) : sprintf('%02d:%02d', intdiv($conversion_timer, 60), $conversion_timer % 60)); ?></span>
+                            <div class="ca_qr_column" style="--ca-qr-size: <?php echo (int) $qr_size; ?>px;">
+                                <div class="ca_qrcode_wrapper" style="--ca-qr-size: <?php echo (int) $qr_size; ?>px;">
+                                    <?php
+                                    if ($crypto_allowed_value == true) {
+                                        ?>
+                                        <div class="inner-wrapper">
+                                            <figure>
+                                                <div class="ca_qrcode_frame">
+                                                    <?php
+                                                    if ($qr_code_setting != 'hide_ammount') {
+                                                        ?>
+                                                        <img class="ca_qrcode no_value" <?php
+                                                        if ($qr_code_setting == 'ammount') {
+                                                            echo 'style="display:none;"';
+                                                        }
+                                                        ?> src="data:image/png;base64,<?php echo esc_attr($qr_code_img); ?>"
+                                                             alt="<?php echo esc_attr(__('QR Code without value', 'cryptapi')); ?>"/>
+                                                        <?php
+                                                    }
+                                                    if ($qr_code_setting != 'hide_without_ammount') {
+                                                        ?>
+                                                        <img class="ca_qrcode value" <?php
+                                                        if ($qr_code_setting == 'without_ammount') {
+                                                            echo 'style="display:none;"';
+                                                        }
+                                                        ?> src="data:image/png;base64,<?php echo esc_attr($qr_code_img_value); ?>"
+                                                             alt="<?php echo esc_attr(__('QR Code with value', 'cryptapi')); ?>"/>
+                                                        <?php
+                                                    }
+                                                    ?>
+                                                </div>
+                                            </figure>
+                                            <?php
+                                            if ($qr_code_setting != 'hide_ammount' && $qr_code_setting != 'hide_without_ammount') {
+                                                ?>
+                                                <div class="ca_qrcode_buttons">
+                                                <?php
+                                                if ($qr_code_setting != 'hide_without_ammount') {
+                                                    $no_val_active = ($qr_code_setting == 'without_ammount');
+                                                    ?>
+                                                    <button type="button" class="ca_qrcode_btn no_value<?php echo $no_val_active ? ' active' : ''; ?>"
+                                                            aria-pressed="<?php echo $no_val_active ? 'true' : 'false'; ?>"
+                                                            aria-label="<?php echo esc_attr(__('Show QR Code without value', 'cryptapi')); ?>">
+                                                        <?php echo esc_attr(__('ADDRESS', 'cryptapi')); ?>
+                                                    </button>
+                                                    <?php
+                                                }
+                                                if ($qr_code_setting != 'hide_ammount') {
+                                                    $val_active = ($qr_code_setting == 'ammount');
+                                                    ?>
+                                                    <button type="button" class="ca_qrcode_btn value<?php echo $val_active ? ' active' : ''; ?>"
+                                                            aria-pressed="<?php echo $val_active ? 'true' : 'false'; ?>"
+                                                            aria-label="<?php echo esc_attr(__('Show QR Code with value', 'cryptapi')); ?>">
+                                                        <?php echo esc_attr(__('WITH AMOUNT', 'cryptapi')); ?>
+                                                    </button>
+                                                    </div>
+                                                    <?php
+                                                }
+                                            }
+                                            ?>
+                                        </div>
+                                        <?php
+                                    } else {
+                                        ?>
+                                        <div class="inner-wrapper">
+                                            <figure>
+                                                <div class="ca_qrcode_frame">
+                                                    <img class="ca_qrcode no_value"
+                                                         src="data:image/png;base64,<?php echo esc_attr($qr_code_img); ?>"
+                                                         alt="<?php echo esc_attr(__('QR Code without value', 'cryptapi')); ?>"/>
+                                                </div>
+                                            </figure>
+                                            <div class="ca_qrcode_buttons">
+                                                <button type="button" class="ca_qrcode_btn no_value active"
+                                                        aria-pressed="true"
+                                                        aria-label="<?php echo esc_attr(__('Show QR Code without value', 'cryptapi')); ?>">
+                                                    <?php echo esc_attr(__('ADDRESS', 'cryptapi')); ?>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <?php
+                                    }
+                                    ?>
                                 </div>
-                                <?php
-                            }
-                            ?>
-                            <div class="ca_send_warning">
-                                <?php echo esc_attr(__('Note: If using an exchange please add the exchange fee to the sent amount. Exchanges usually deduct the fee from the sent amount.', 'cryptapi')); ?>
                             </div>
-                            <div class="ca_details_input">
-                                <span><?php echo esc_attr($address_in) ?></span>
-                                <button class="ca_copy ca_copy_icon" data-tocopy="<?php echo esc_attr($address_in); ?>">
-                                    <span class="ca_tooltip ca_copy_icon_tooltip tip"><?php echo esc_attr(__('COPY', 'cryptapi')); ?></span>
-                                    <span class="ca_tooltip ca_copy_icon_tooltip success"
-                                          style="display: none"><?php echo esc_attr(__('COPIED!', 'cryptapi')); ?></span>
-                                </button>
-                                <div class="ca_loader"></div>
-                            </div>
-                            <?php
-                            if (!empty($min_tx) && (float)$min_tx > 0) {
-                                $min_tx_display = (strpos($min_tx, '.') !== false)
-                                    ? rtrim(rtrim($min_tx, '0'), '.')
-                                    : $min_tx;
-                                ?>
-                                <div class="ca_min_amount">
-                                    <?php echo sprintf(
-                                        esc_html__('Minimum amount per transaction: %s', 'cryptapi'),
-                                        '<strong>' . esc_html($min_tx_display) . ' ' . esc_html(strtoupper($coins[$crypto_coin]['name'])) . '</strong>'
-                                    ); ?>
-                                </div>
-                                <?php
-                            }
-                            ?>
                         </div>
-                        <?php
-                        if ((int)$this->order_cancelation_timeout !== 0) {
-                            ?>
-                            <span class="ca_notification_cancel"
-                                  data-text="<?php echo __('Order will be cancelled in less than a minute.', 'cryptapi'); ?>">
-                                    <?php echo sprintf(esc_attr(__('This order will be valid for %s', 'cryptapi')), '<strong><span class="ca_cancel_timer" data-timestamp="' . $cancel_timer . '">' . date('H:i', $cancel_timer) . '</span></strong>'); ?>
-                                </span>
-                            <?php
-                        }
-                        ?>
-                        <div class="ca_buttons_container">
-                            <a class="ca_show_qr" href="#"
-                               aria-label="<?php echo esc_attr(__('Show the QR code', 'cryptapi')); ?>">
-                                <span class="ca_show_qr_open <?php
-                                if (!$this->qrcode_default) {
-                                    echo " active";
-                                }
-                                ?>"><?php echo __('Open QR CODE', 'cryptapi'); ?></span>
-                                <span class="ca_show_qr_close <?php
-                                if ($this->qrcode_default) {
-                                    echo " active";
-                                }
-                                ?>"><?php echo esc_attr(__('Close QR CODE', 'cryptapi')); ?></span>
-                            </a>
-                        </div>
-                        <?php
-                        if ($this->show_branding) {
-                            ?>
-                            <div class="ca_branding">
-                                <a href="https://cryptapi.io/" target="_blank">
-                                    <span>Powered by</span>
-                                    <img width="94" class="img-fluid"
-                                         src="<?php echo esc_attr(CRYPTAPI_PLUGIN_URL . 'static/files/200_logo_ca.png') ?>"
-                                         alt="Cryptapi Logo"/>
-                                </a>
-                            </div>
-                            <?php
-                        }
-                        ?>
                     </div>
                     <?php
                 }
-                if ($total === 0) {
+                if (self::is_zero_amount($total)) {
                     ?>
                     <style>
                         .ca_payment_confirmed {
@@ -1624,31 +1864,41 @@ class WC_CryptAPI_Gateway extends \WC_Payment_Gateway
                     ?>
                     <div class="ca_progress">
                         <div class="ca_progress_icon waiting_payment done">
-                            <svg width="60" height="60" viewBox="0 0 50 50" fill="none"
-                                 xmlns="http://www.w3.org/2000/svg">
-                                <path d="M49.2188 25C49.2188 38.3789 38.3789 49.2188 25 49.2188C11.6211 49.2188 0.78125 38.3789 0.78125 25C0.78125 11.6211 11.6211 0.78125 25 0.78125C38.3789 0.78125 49.2188 11.6211 49.2188 25ZM35.1953 22.1777L28.125 29.5508V11.7188C28.125 10.4199 27.0801 9.375 25.7812 9.375H24.2188C22.9199 9.375 21.875 10.4199 21.875 11.7188V29.5508L14.8047 22.1777C13.8965 21.2305 12.3828 21.2109 11.4551 22.1387L10.3906 23.2129C9.47266 24.1309 9.47266 25.6152 10.3906 26.5234L23.3398 39.4824C24.2578 40.4004 25.7422 40.4004 26.6504 39.4824L39.6094 26.5234C40.5273 25.6055 40.5273 24.1211 39.6094 23.2129L38.5449 22.1387C37.6172 21.2109 36.1035 21.2305 35.1953 22.1777V22.1777Z"
-                                      fill="#0B4B70"/>
+                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="9"/>
+                                <path d="M12 7v5l3 2"/>
                             </svg>
                             <p><?php echo esc_attr(__('Waiting for payment', 'cryptapi')); ?></p>
                         </div>
                         <div class="ca_progress_icon waiting_network">
-                            <svg width="60" height="60" viewBox="0 0 50 50" fill="none"
-                                 xmlns="http://www.w3.org/2000/svg">
-                                <path d="M46.875 15.625H3.125C1.39912 15.625 0 14.2259 0 12.5V6.25C0 4.52412 1.39912 3.125 3.125 3.125H46.875C48.6009 3.125 50 4.52412 50 6.25V12.5C50 14.2259 48.6009 15.625 46.875 15.625ZM42.1875 7.03125C40.8931 7.03125 39.8438 8.08057 39.8438 9.375C39.8438 10.6694 40.8931 11.7188 42.1875 11.7188C43.4819 11.7188 44.5312 10.6694 44.5312 9.375C44.5312 8.08057 43.4819 7.03125 42.1875 7.03125ZM35.9375 7.03125C34.6431 7.03125 33.5938 8.08057 33.5938 9.375C33.5938 10.6694 34.6431 11.7188 35.9375 11.7188C37.2319 11.7188 38.2812 10.6694 38.2812 9.375C38.2812 8.08057 37.2319 7.03125 35.9375 7.03125ZM46.875 31.25H3.125C1.39912 31.25 0 29.8509 0 28.125V21.875C0 20.1491 1.39912 18.75 3.125 18.75H46.875C48.6009 18.75 50 20.1491 50 21.875V28.125C50 29.8509 48.6009 31.25 46.875 31.25ZM42.1875 22.6562C40.8931 22.6562 39.8438 23.7056 39.8438 25C39.8438 26.2944 40.8931 27.3438 42.1875 27.3438C43.4819 27.3438 44.5312 26.2944 44.5312 25C44.5312 23.7056 43.4819 22.6562 42.1875 22.6562ZM35.9375 22.6562C34.6431 22.6562 33.5938 23.7056 33.5938 25C33.5938 26.2944 34.6431 27.3438 35.9375 27.3438C37.2319 27.3438 38.2812 26.2944 38.2812 25C38.2812 23.7056 37.2319 22.6562 35.9375 22.6562ZM46.875 46.875H3.125C1.39912 46.875 0 45.4759 0 43.75V37.5C0 35.7741 1.39912 34.375 3.125 34.375H46.875C48.6009 34.375 50 35.7741 50 37.5V43.75C50 45.4759 48.6009 46.875 46.875 46.875ZM42.1875 38.2812C40.8931 38.2812 39.8438 39.3306 39.8438 40.625C39.8438 41.9194 40.8931 42.9688 42.1875 42.9688C43.4819 42.9688 44.5312 41.9194 44.5312 40.625C44.5312 39.3306 43.4819 38.2812 42.1875 38.2812ZM35.9375 38.2812C34.6431 38.2812 33.5938 39.3306 33.5938 40.625C33.5938 41.9194 34.6431 42.9688 35.9375 42.9688C37.2319 42.9688 38.2812 41.9194 38.2812 40.625C38.2812 39.3306 37.2319 38.2812 35.9375 38.2812Z"
-                                      fill="#0B4B70"/>
+                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="5" r="2.5"/>
+                                <circle cx="5.5" cy="18" r="2.5"/>
+                                <circle cx="18.5" cy="18" r="2.5"/>
+                                <path d="M10.9 7.2 6.6 15.8M13.1 7.2l4.3 8.6M8 18h8"/>
                             </svg>
                             <p><?php echo esc_attr(__('Waiting for network confirmation', 'cryptapi')); ?></p>
                         </div>
                         <div class="ca_progress_icon payment_done">
-                            <svg width="60" height="60" viewBox="0 0 50 50" fill="none"
-                                 xmlns="http://www.w3.org/2000/svg">
-                                <path d="M45.0391 12.5H7.8125C6.94922 12.5 6.25 11.8008 6.25 10.9375C6.25 10.0742 6.94922 9.375 7.8125 9.375H45.3125C46.1758 9.375 46.875 8.67578 46.875 7.8125C46.875 5.22363 44.7764 3.125 42.1875 3.125H6.25C2.79785 3.125 0 5.92285 0 9.375V40.625C0 44.0771 2.79785 46.875 6.25 46.875H45.0391C47.7754 46.875 50 44.7725 50 42.1875V17.1875C50 14.6025 47.7754 12.5 45.0391 12.5ZM40.625 32.8125C38.8994 32.8125 37.5 31.4131 37.5 29.6875C37.5 27.9619 38.8994 26.5625 40.625 26.5625C42.3506 26.5625 43.75 27.9619 43.75 29.6875C43.75 31.4131 42.3506 32.8125 40.625 32.8125Z"
-                                      fill="#0B4B70"/>
+                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M5 12.5 9.5 17 19 7.5"/>
                             </svg>
                             <p><?php echo esc_attr(__('Payment confirmed', 'cryptapi')); ?></p>
                         </div>
                     </div>
                     <?php
+                    if ($this->show_branding) {
+                        ?>
+                        <div class="ca_branding">
+                            <a href="https://cryptapi.io/" target="_blank" rel="noopener noreferrer">
+                                <span>Powered by</span>
+                                <img width="94" class="img-fluid"
+                                     src="<?php echo esc_attr(CRYPTAPI_PLUGIN_URL . 'static/files/200_logo_ca.png') ?>"
+                                     alt="Cryptapi Logo"/>
+                            </a>
+                        </div>
+                        <?php
+                    }
                 }
                 ?>
             </div>
@@ -2015,17 +2265,87 @@ class WC_CryptAPI_Gateway extends \WC_Payment_Gateway
         $order->calculate_totals();
     }
 
-    function refresh_checkout()
+    private function is_gateway_active(): bool
     {
-        if (WC_CryptAPI_Gateway::$HAS_TRIGGERED) {
+        return $this->enabled === 'yes';
+    }
+
+    private function is_picker_enabled(): bool
+    {
+        return $this->is_gateway_active() && !empty($this->coins) && is_array($this->coins);
+    }
+
+    private function has_checkout_fee(): bool
+    {
+        return $this->fee_order_percentage !== 'none' && (float) $this->fee_order_percentage > 0;
+    }
+
+    public function enqueue_picker_style()
+    {
+        wp_enqueue_style(
+            'cryptapi-blocks-styles',
+            $this->asset_url('static/blocks-styles.css'),
+            array(),
+            CRYPTAPI_PLUGIN_VERSION
+        );
+    }
+
+    public function enqueue_checkout_script()
+    {
+        wp_enqueue_script(
+            'cryptapi-checkout',
+            $this->asset_url('static/checkout.js'),
+            array(),
+            CRYPTAPI_PLUGIN_VERSION,
+            true
+        );
+    }
+
+    public function maybe_enqueue_checkout_assets()
+    {
+        if (function_exists('is_admin') && is_admin()) {
             return;
         }
-        WC_CryptAPI_Gateway::$HAS_TRIGGERED = true;
-        if (is_checkout()) {
-            wp_register_script('cryptapi-checkout', '');
-            wp_enqueue_script('cryptapi-checkout');
-            wp_add_inline_script('cryptapi-checkout', "jQuery(function ($) { $('form.checkout').on('change', 'input[name=payment_method], #payment_cryptapi_coin', function () { $(document.body).trigger('update_checkout');});});");
+
+        if (!$this->is_gateway_active()) {
+            return;
         }
+
+        if (function_exists('is_order_received_page') && is_order_received_page()) {
+            return;
+        }
+
+        $is_order_pay = function_exists('is_checkout_pay_page') && is_checkout_pay_page();
+        if ($is_order_pay) {
+            if ($this->is_picker_enabled()) {
+                $this->enqueue_picker_style();
+                if ($this->show_crypto_logos) {
+                    $this->enqueue_checkout_script();
+                }
+            }
+            return;
+        }
+
+        if (
+            !function_exists('is_checkout') ||
+            !is_checkout() ||
+            (function_exists('is_wc_endpoint_url') && is_wc_endpoint_url()) ||
+            \CryptAPI\Utils\Helper::is_checkout_block_page()
+        ) {
+            return;
+        }
+
+        if ($this->is_picker_enabled()) {
+            $this->enqueue_picker_style();
+            $this->enqueue_checkout_script();
+        } elseif ($this->has_checkout_fee()) {
+            $this->enqueue_checkout_script();
+        }
+    }
+
+    function refresh_checkout()
+    {
+        $this->maybe_enqueue_checkout_assets();
     }
 
     function chosen_currency_value_to_wc_session($posted_data)
@@ -2126,6 +2446,13 @@ class WC_CryptAPI_Gateway extends \WC_Payment_Gateway
             'order_id' => $order->get_ID(),
             '_wpnonce' => wp_create_nonce('cryptapi_validate_logs'),
         ), home_url('/wp-admin/admin-ajax.php'));
+        $validate_config = array(
+            'url' => $ajax_url,
+            'checkingText' => __('Checking', 'cryptapi'),
+        );
+        $encoded_validate_config = function_exists('wp_json_encode')
+            ? wp_json_encode($validate_config, JSON_HEX_TAG | JSON_HEX_AMP)
+            : json_encode($validate_config, JSON_HEX_TAG | JSON_HEX_AMP);
         ?>
         <p class="form-field form-field-wide wc-customer-user">
             <small style="display: block;">
@@ -2136,21 +2463,76 @@ class WC_CryptAPI_Gateway extends \WC_Payment_Gateway
             <?php echo esc_attr(__('Check for Callbacks', 'cryptapi')); ?>
         </a>
         <script>
-            jQuery(function () {
-                const validate_button = jQuery('#validate_callbacks')
+            (function (cfg) {
+                function init() {
+                    var btn = document.getElementById('validate_callbacks');
+                    if (!btn || btn.dataset.cryptapiBound === '1') {
+                        return;
+                    }
+                    btn.dataset.cryptapiBound = '1';
+                    var inFlight = false;
 
-                validate_button.on('click', function (e) {
-                    e.preventDefault()
-                    validate_callbacks()
-                    validate_button.html('<?php echo esc_attr(__('Checking', 'cryptapi'));?>')
-                })
+                    btn.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        if (inFlight) {
+                            return;
+                        }
+                        inFlight = true;
+                        btn.textContent = cfg.checkingText;
+                        btn.setAttribute('aria-disabled', 'true');
+                        btn.setAttribute('aria-busy', 'true');
 
-                function validate_callbacks() {
-                    jQuery.getJSON('<?php echo $ajax_url?>').always(function () {
-                        window.location.reload()
-                    })
+                        var reloaded = false;
+                        var reload = function () {
+                            if (reloaded) {
+                                return;
+                            }
+                            reloaded = true;
+                            if (window.location && typeof window.location.reload === 'function') {
+                                window.location.reload();
+                            }
+                        };
+
+                        if (typeof window.fetch === 'function') {
+                            try {
+                                Promise.resolve(window.fetch(cfg.url, {
+                                    method: 'GET',
+                                    credentials: 'same-origin',
+                                    cache: 'no-store',
+                                    headers: {
+                                        'Accept': 'application/json',
+                                        'X-Requested-With': 'XMLHttpRequest'
+                                    }
+                                })).then(function (res) {
+                                    return res && typeof res.text === 'function' ? res.text() : null;
+                                }).then(reload, reload);
+                            } catch (err) {
+                                reload();
+                            }
+                        } else if (typeof window.XMLHttpRequest === 'function') {
+                            try {
+                                var xhr = new window.XMLHttpRequest();
+                                xhr.open('GET', cfg.url, true);
+                                xhr.setRequestHeader('Accept', 'application/json');
+                                xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+                                xhr.onloadend = reload;
+                                xhr.onerror = reload;
+                                xhr.send();
+                            } catch (err) {
+                                reload();
+                            }
+                        } else {
+                            reload();
+                        }
+                    });
                 }
-            })
+
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', init, { once: true });
+                } else {
+                    init();
+                }
+            })(<?php echo is_string($encoded_validate_config) ? $encoded_validate_config : '{}'; ?>);
         </script>
         <?php
         WC_CryptAPI_Gateway::$HAS_TRIGGERED = true;

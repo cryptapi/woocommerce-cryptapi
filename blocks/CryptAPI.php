@@ -32,6 +32,11 @@ class WC_CryptAPI_Payments extends AbstractPaymentMethodType {
     private string $scriptId = '';
 
     /**
+     * @var bool
+     */
+    private bool $checkout_style_hooked = false;
+
+    /**
      * @return void
      */
     public function __construct()
@@ -44,14 +49,30 @@ class WC_CryptAPI_Payments extends AbstractPaymentMethodType {
      */
     public function initialize(): void
     {
-        $this->settings = get_option("woocommerce_{$this->name}_settings", []);
-        $this->gateway = WC()->payment_gateways->payment_gateways()[$this->name];
+        $settings = get_option("woocommerce_{$this->name}_settings", []);
+        $this->settings = is_array($settings) ? $settings : [];
+
+        $gateways = (function_exists('WC') && WC() && WC()->payment_gateways)
+            ? WC()->payment_gateways->payment_gateways()
+            : [];
+        $this->gateway = (isset($gateways[$this->name]) && is_object($gateways[$this->name]))
+            ? $gateways[$this->name]
+            : null;
+
+        if (!$this->checkout_style_hooked) {
+            $this->checkout_style_hooked = true;
+            add_action('wp_enqueue_scripts', [$this, 'maybe_enqueue_checkout_block_style']);
+        }
     }
 
     /**
      * @return bool
      */
     public function is_active() {
+        if (!is_object($this->gateway)) {
+            return false;
+        }
+
         return filter_var( $this->get_setting( 'enabled', false ), FILTER_VALIDATE_BOOLEAN );
     }
 
@@ -60,6 +81,10 @@ class WC_CryptAPI_Payments extends AbstractPaymentMethodType {
      */
     public function get_payment_method_data(): array
     {
+        if (!is_object($this->gateway)) {
+            return [];
+        }
+
         $load_coins = \CryptAPI\Controllers\WC_CryptAPI_Gateway::load_coins();
         $output_coins = [];
 
@@ -151,16 +176,38 @@ class WC_CryptAPI_Payments extends AbstractPaymentMethodType {
     }
 
     /**
+     * Enqueue Checkout block styles early on regular Checkout block pages
+     * when this gateway is active.
+     *
+     * @return void
+     */
+    public function maybe_enqueue_checkout_block_style(): void
+    {
+        if (!$this->is_active() || !Helper::is_checkout_block_page()) {
+            return;
+        }
+
+        $this->register_style();
+    }
+
+    /**
      * @return string
      */
     public function register_style(): string
     {
+        if (!$this->is_active()) {
+            return '';
+        }
+
         $handle = 'cryptapi-' . str_replace(['.css', '_', '.'], ['', '-', '-'], 'blocks-styles.css');
         $version = defined('CRYPTAPI_PLUGIN_VERSION') ? CRYPTAPI_PLUGIN_VERSION : false;
+        $style_url = (function_exists('plugins_url') && defined('CRYPTAPI_PLUGIN_FILE'))
+            ? plugins_url('static/blocks-styles.css', CRYPTAPI_PLUGIN_FILE)
+            : CRYPTAPI_PLUGIN_URL . 'static/blocks-styles.css';
 
         wp_register_style(
             $handle,
-            CRYPTAPI_PLUGIN_URL . 'static/' . 'blocks-styles.css',
+            $style_url,
             [],
             $version
         );

@@ -10,6 +10,26 @@
     const button = decodeEntities(settings.button || '');
     const apiFetch = window.wp.apiFetch;
 
+    const isSafeLogoUrl = (raw) => {
+        if (typeof raw !== 'string') {
+            return false;
+        }
+        const url = raw.trim();
+        if (!url) {
+            return false;
+        }
+        if (/^https?:\/\//i.test(url)) {
+            return true;
+        }
+        if (/^\/(?!\/)/.test(url)) {
+            return true;
+        }
+        if (/^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(url)) {
+            return true;
+        }
+        return false;
+    };
+
     const updateCoin = async (coin, selected = false) => {
         try {
             await apiFetch({
@@ -45,6 +65,7 @@
 
         const { onPaymentSetup } = eventRegistration;
         const [selectedCoin, setSelectedCoin] = useState('none');
+        const [failedLogoCoin, setFailedLogoCoin] = useState(null);
 
         useEffect(() => {
             if (selectedCoin) {
@@ -112,8 +133,18 @@
             };
         }, [selectedCoin, emitResponse.responseTypes, cartTotals]);
 
-        const options = settings.coins.map((val) => {
-            const img = val.logo;
+        const coins = Array.isArray(settings.coins) ? settings.coins : [];
+        const showLogos = Boolean(settings.show_crypto_logos);
+        const selectedCoinObj = showLogos && selectedCoin !== 'none'
+            ? coins.find((val) => val && val.ticker === selectedCoin)
+            : null;
+        const selectedLogoUrl = selectedCoinObj && isSafeLogoUrl(selectedCoinObj.logo)
+            ? selectedCoinObj.logo.trim()
+            : '';
+        const showSelectedLogo = Boolean(selectedLogoUrl) && failedLogoCoin !== selectedCoin;
+
+        const options = coins.map((val) => {
+            const img = showLogos && isSafeLogoUrl(val.logo) ? val.logo.trim() : undefined;
             const crypto_name = val.name;
             return createElement(
                 'option',
@@ -126,26 +157,60 @@
             );
         });
 
+        const wrapClasses = 'cryptapi-coin-select-wrap'
+            + (showLogos ? ' has-logos' : '')
+            + (showSelectedLogo ? ' has-selected-logo' : '');
+
+        const previewNode = showLogos
+            ? createElement(
+                'span',
+                {
+                    className: 'cryptapi-coin-preview',
+                    'aria-hidden': 'true',
+                    hidden: !showSelectedLogo,
+                },
+                showSelectedLogo
+                    ? createElement('img', {
+                        className: 'cryptapi-coin-preview-img',
+                        src: selectedLogoUrl,
+                        alt: '',
+                        width: 20,
+                        height: 20,
+                        onError: () => setFailedLogoCoin(selectedCoin),
+                    })
+                    : null
+            )
+            : null;
+
         return createElement('div', { className: 'form-row form-row-wide cryptapi-payment-selection' },
-            createElement('p', null, settings.description),
-            createElement('ul', { style: { listStyle: 'none' } },
+            createElement('p', { className: 'cryptapi-picker-description' }, settings.description),
+            createElement('ul', { className: 'cryptapi-coin-list' },
                 createElement('li', null,
-                    createElement('select', {
-                            name: 'cryptapi_coin',
-                            id: 'cryptapi_coin',
-                            className: 'input-control',
-                            style: { display: 'block', marginTop: '10px' },
-                            onChange: (e) => setSelectedCoin(e.target.value),
-                        },
-                        createElement('option', { value: 'none' }, settings.translations.please_select_cryptocurrency),
-                        ...options
+                    createElement('label', {
+                        className: 'cryptapi-sr-only',
+                        htmlFor: 'cryptapi_coin',
+                    }, settings.translations.please_select_cryptocurrency),
+                    createElement('div', {
+                        className: wrapClasses,
+                        'data-show-logos': showLogos ? '1' : undefined,
+                    },
+                        previewNode,
+                        createElement('select', {
+                                name: 'cryptapi_coin',
+                                id: 'cryptapi_coin',
+                                className: 'input-control cryptapi-coin-select',
+                                value: selectedCoin,
+                                onChange: (e) => {
+                                    setFailedLogoCoin(null);
+                                    setSelectedCoin(e.target.value);
+                                },
+                            },
+                            createElement('option', { value: 'none' }, settings.translations.please_select_cryptocurrency),
+                            ...options
+                        )
                     )
                 )
             )
-        );
-
-        return createElement('div', { className: 'form-row form-row-wide' },
-            createElement('p', null, settings.description)
         );
     };
 

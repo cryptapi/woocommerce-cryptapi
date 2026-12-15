@@ -430,22 +430,17 @@ msgid ""
 " to show first, or hide one of them."
 msgstr "选择您想如何向用户显示二维码。选择一个默认显示，或隐藏其中一个。"
 
-#: controllers/CryptAPI.php:396
-#| msgid ""
-#| "Selects the amount of time the user has to pay for the order. %1$s When this"
-#| " time is over, order will be marked as \"Cancelled\" and every paid value "
-#| "will be ignored. %1$s %2$s Notice: %3$s If the user still sends money to the"
-#| " generated address, value will still be redirected to you. %1$s %4$s "
-#| "Warning: %3$s We do not advice more than 1 Hour."
+#: controllers/CryptAPI.php:611
+#, php-format
 msgid ""
-"Selects the amount of time the user has to  pay for the order. %1$s When "
-"this time is over, order will be marked as \"Cancelled\" and every paid "
-"value will be ignored. %1$s %2$s Notice: %3$s If the user still sends money "
-"to the generated address, value will still be redirected to you. %1$s %4$s "
-"Warning: %3$s We do not advice more than 1 Hour."
+"Set how long customers have to pay for an order. %1$s When the time runs "
+"out, the order is marked as \"Cancelled\" and any payments are ignored. %1$s"
+" %2$s Notice: %3$s Funds sent to the generated address are still forwarded "
+"to you. %1$s %4$s Warning: %3$s We do not recommend a timeout longer than 1 "
+"hour."
 msgstr ""
-"选择用户必须支付订单的时间量。%1$s 当这段时间结束时，订单将被标记为“已取消”，并且每一笔已支付的金额都将被忽略。%1$s %2$s 注意：%3$s"
-" 如果用户仍然向生成的地址发送资金，价值仍将被重定向给您。%1$s %4$s 警告：%3$s 我们不建议超过1小时。"
+"设置客户支付订单的时限。%1$s 超时后，订单会被标记为“已取消”，系统将不再计入任何付款。%1$s %2$s 注意：%3$s "
+"发送至所生成地址的资金仍会转给您。%1$s %4$s 警告：%3$s 不建议将付款时限设为超过 1 小时。"
 
 #: controllers/CryptAPI.php:359
 msgid ""
@@ -711,3 +706,6 @@ msgstr ""
 "加密货币总额不可用：已记录 %1$s %2$s 的支付（TXID：%3$s），订单尚未完成。当有"
 "效总额可用且已确认的支付足以覆盖时，订单将完成，这可能需要另一次已确认的回调"
 "或“检查回调”按钮。"
+
+msgid "Please complete your payment using the details below."
+msgstr "请使用以下信息完成付款。"

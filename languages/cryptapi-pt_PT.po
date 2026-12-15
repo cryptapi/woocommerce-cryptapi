@@ -475,19 +475,20 @@ msgstr ""
 "Selecione como deseja mostrar o QR Code ao cliente. Selecione um padrão para"
 " mostrar primeiro ou oculte um deles."
 
-#: controllers/CryptAPI.php:396
+#: controllers/CryptAPI.php:611
+#, php-format
 msgid ""
-"Selects the amount of time the user has to  pay for the order. %1$s When "
-"this time is over, order will be marked as \"Cancelled\" and every paid "
-"value will be ignored. %1$s %2$s Notice: %3$s If the user still sends money "
-"to the generated address, value will still be redirected to you. %1$s %4$s "
-"Warning: %3$s We do not advice more than 1 Hour."
+"Set how long customers have to pay for an order. %1$s When the time runs "
+"out, the order is marked as \"Cancelled\" and any payments are ignored. %1$s"
+" %2$s Notice: %3$s Funds sent to the generated address are still forwarded "
+"to you. %1$s %4$s Warning: %3$s We do not recommend a timeout longer than 1 "
+"hour."
 msgstr ""
-"Seleciona o tempo que o utilizador tem para pagar pelo pedido. %1$s Quando "
-"esse tempo acabar, o pedido será marcado como 'Cancelado' e todos os valores"
-" pagos serão ignorados. %1$s %2$s Aviso: %3$s Se o utilizador ainda enviar "
-"dinheiro para o endereço gerado, o valor será enviado na mesma. %1$s %4$s "
-"Aviso: %3$s Não aconselhamos mais de 1 Hora."
+"Defina o prazo de que o cliente dispõe para pagar a encomenda. %1$s No fim "
+"desse prazo, a encomenda é marcada como «Cancelada» e os pagamentos deixam "
+"de ser tidos em conta. %1$s %2$s Nota: %3$s Os fundos enviados para o "
+"endereço gerado continuam a ser encaminhados para si. %1$s %4$s Aviso: %3$s "
+"Não recomendamos um prazo superior a uma hora."
 
 #: controllers/CryptAPI.php:359
 msgid ""
@@ -787,3 +788,6 @@ msgstr ""
 "encomenda ainda não concluída. Será concluída quando houver um total válido "
 "e os pagamentos confirmados o cobrirem, o que pode exigir outro callback "
 "confirmado ou o botão “Verificar Callbacks”."
+
+msgid "Please complete your payment using the details below."
+msgstr "Conclua o pagamento com os dados abaixo."

@@ -468,19 +468,20 @@ msgstr ""
 "Seleccione cómo desea mostrar el Código QR al usuario. Seleccione un valor "
 "predeterminado para mostrar primero u oculte uno de ellos."
 
-#: controllers/CryptAPI.php:396
+#: controllers/CryptAPI.php:611
+#, php-format
 msgid ""
-"Selects the amount of time the user has to  pay for the order. %1$s When "
-"this time is over, order will be marked as \"Cancelled\" and every paid "
-"value will be ignored. %1$s %2$s Notice: %3$s If the user still sends money "
-"to the generated address, value will still be redirected to you. %1$s %4$s "
-"Warning: %3$s We do not advice more than 1 Hour."
+"Set how long customers have to pay for an order. %1$s When the time runs "
+"out, the order is marked as \"Cancelled\" and any payments are ignored. %1$s"
+" %2$s Notice: %3$s Funds sent to the generated address are still forwarded "
+"to you. %1$s %4$s Warning: %3$s We do not recommend a timeout longer than 1 "
+"hour."
 msgstr ""
-"Selecciona la cantidad de tiempo que el usuario tiene para pagar el pedido. "
-"%1$s Cuando termine este tiempo, el pedido se marcará como \"Cancelado\" y "
-"se ignorarán todos los valores pagados. %1$s %2$s Aviso: %3$s Si el usuario "
-"aún envía dinero a la dirección generada, el valor aún será redirigido a "
-"usted. %1$s %4$s Advertencia: %3$s No aconsejamos más de 1 hora."
+"Establece el plazo para que los clientes paguen el pedido. %1$s Una vez "
+"vencido el plazo, el pedido se marca como «Cancelado» y los pagos no se "
+"tienen en cuenta. %1$s %2$s Aviso: %3$s Los fondos enviados a la dirección "
+"generada se te seguirán transfiriendo. %1$s %4$s Advertencia: %3$s No "
+"recomendamos un plazo superior a una hora."
 
 #: controllers/CryptAPI.php:359
 msgid ""
@@ -771,3 +772,6 @@ msgstr ""
 "pedido aún no completado. Se completará cuando haya un total válido y los "
 "pagos confirmados lo cubran, lo que puede requerir otra devolución de "
 "llamada confirmada o el botón “Compruebe las Devoluciones de Llamada”."
+
+msgid "Please complete your payment using the details below."
+msgstr "Completa el pago con los datos que aparecen a continuación."

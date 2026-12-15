@@ -1,37 +1,71 @@
-.cryptapi-payment-selection {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    align-items: flex-start;
+.cryptapi-payment-gateway.cryptapi-payment-selection {
+    display: inline-flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    width: auto;
 }
 
 .cryptapi-payment-selection .wc-block-components-payment-method-icons {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    margin: 0 0 5px 0;
+    margin: 0;
 }
 
 .cryptapi-payment-selection .wc-block-components-payment-method-icons img {
-    max-height: 40px;
-    height: 40px;
-    max-width: 100%;
+    display: block;
+    max-height: 24px;
+    height: auto;
+    width: auto;
+    max-width: 112px;
     margin: 0;
+    object-fit: contain;
 }
 
-.cryptapi-payment-selection select {
-    padding: 5px;
-    width: 100%;
-    margin: 0 0 10px 0;
-    font-size: 18px;
-}
-
-.cryptapi-payment-selection ul,
-.cryptapi-payment-selection li {
-    width: 100%;
+/* Keep the theme's native select and put the optional logo beside it. */
+.cryptapi-payment-selection .cryptapi-coin-list,
+.cryptapi-payment-selection .cryptapi-coin-list > li {
+    list-style: none;
+    margin: 0;
     padding: 0;
-    margin: 0;
 }
 
-.cryptapi-payment-selection > p {
-    margin: 0;
+.cryptapi-coin-select-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+}
+
+.cryptapi-coin-select-wrap select {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.cryptapi-coin-preview {
+    flex: none;
+}
+
+.cryptapi-coin-preview[hidden] {
+    display: none;
+}
+
+.cryptapi-coin-preview-img {
+    display: block;
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+}
+
+.cryptapi-payment-selection .cryptapi-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
 }

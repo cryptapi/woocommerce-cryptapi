@@ -2,11 +2,11 @@
 Contributors: cryptapi
 Tags: crypto payments, bitcoin, usdt, usdc, stablecoin
 Requires at least: 7.0
-Tested up to: 7.1.5
-Stable tag: 5.2.8
+Tested up to: 7.2
+Stable tag: 6.0.0
 Requires PHP: 7.4
 WC requires at least: 11.1
-WC tested up to: 11.3.1
+WC tested up to: 11.3.2
 License: MIT
 
 Accept Bitcoin, Ethereum, USDT, USDC, Solana and other cryptocurrency payments in WooCommerce. No sign-up: funds go straight to your wallet.
@@ -178,13 +178,13 @@ The easiest and fastest way is via our live chat on our [website](https://crypta
 
 == Screenshots ==
 
-1. The settings panel used to configure the gateway
-2. Set your crypto addresses (part 1)
-3. Set your crypto addresses (part 2)
-4. Example of payment using Litecoin
-5. The QR code can be set to provide only the address or the address with the amount: the user can choose with one click
-6. Once the payment is received, the system will wait for network confirmations
-7. The payment is confirmed!
+1. Payment page with the amount and Bitcoin address
+2. Choosing a cryptocurrency at checkout
+3. QR codes with and without the amount on mobile
+4. Partial payment and remaining balance
+5. Waiting for network confirmation
+6. Payment confirmed
+7. QR code, color scheme and order settings
 
 == Changelog ==
 
@@ -480,7 +480,21 @@ The easiest and fastest way is via our live chat on our [website](https://crypta
 = 5.2.8 =
 * Bugfixes
 
+= 6.0.0 =
+* Redesigned payment page
+* Payment details now appear before the order details
+* QR codes now appear automatically
+* Improved the cryptocurrency selector at checkout
+* Improved payment status and transaction history updates
+* Improved stylesheet loading on the payment page
+* Removed the plugin’s dependency on jQuery
+* Translation updates
+* Minor bugfixes
+
 == Upgrade Notice ==
+
+= 6.0.0 =
+Redesigned payment page. The “QR Code by default” setting was removed. Available QR codes now appear automatically while payment is due.
 
 = 4.3 =
 Please be sure to enable the PHP extension BCMath before upgrading to this version.
