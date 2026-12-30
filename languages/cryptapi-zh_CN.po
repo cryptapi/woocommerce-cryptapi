@@ -709,3 +709,71 @@ msgstr ""
 
 msgid "Please complete your payment using the details below."
 msgstr "请使用以下信息完成付款。"
+
+#: controllers/CryptAPI.php
+msgid "A partly paid order is not cancelled: its price stops updating and it waits for your review. With \"Never\", customers can wait for a better rate before paying the rest, at your own risk."
+msgstr "部分付款的订单不会被取消：其价格将停止更新，订单将等待您审核。选择“从不”时，客户可以等待更优惠的汇率再支付余款，风险需由您自行承担。"
+
+#: controllers/CryptAPI.php
+msgid "A payment was confirmed after this order was cancelled. Please review it."
+msgstr "此订单取消后有一笔付款获得确认。请核查。"
+
+#: controllers/CryptAPI.php
+msgid "A payment was sent to the address of an earlier attempt to pay this order, so it was not counted. Please review it."
+msgstr "有一笔付款发送至该订单此前付款尝试的地址，因此未计入本订单。请核查。"
+
+#: controllers/CryptAPI.php
+msgid "Confirmed payments cover the updated total. Order marked as paid."
+msgstr "已确认的付款足以覆盖更新后的总额。订单已标记为已付款。"
+
+#: controllers/CryptAPI.php
+msgid "The time to pay for this order has run out. Please don't send any more payments. If you already sent one, please contact the store."
+msgstr "此订单的付款时间已过。请勿再次付款。如果您已经付款，请联系商店。"
+
+#: controllers/CryptAPI.php
+msgid "The time to pay ran out before the order was fully paid, so it was not marked as paid. Please review the payments received."
+msgstr "付款时间在订单全额支付前已过，因此订单未标记为已付款。请核查已收到的付款。"
+
+#: controllers/CryptAPI.php
+msgid "This order has been cancelled. Please don't send any payment to the address."
+msgstr "此订单已被取消。请不要向该地址付款。"
+
+#: controllers/CryptAPI.php
+msgid "A payment was confirmed after this order was already paid. Please review it."
+msgstr "此订单付清后又有一笔付款获得确认。请核查。"
+
+#: controllers/CryptAPI.php
+msgid "The payments could not be checked. Please try again. If it keeps failing, check the plugin settings."
+msgstr "无法检查付款。请重试。如果问题仍然存在，请检查插件设置。"
+
+#: controllers/CryptAPI.php
+msgid "The customer paid more than the order total. Please review the payments received."
+msgstr "客户支付的金额超过了订单总额。请核查收到的付款。"
+
+#: controllers/CryptAPI.php:2885
+msgid "Payment address"
+msgstr "付款地址"
+
+#: controllers/CryptAPI.php:2885
+msgid "Order total in crypto"
+msgstr "订单总额（加密货币）"
+
+#: controllers/CryptAPI.php:2885
+msgid "Payments received"
+msgstr "收到的付款"
+
+#: controllers/CryptAPI.php:2885
+msgid "Payment deadline"
+msgstr "付款期限"
+
+#: controllers/CryptAPI.php:3157
+msgid "This order was already paid. It stays on hold until you change its status."
+msgstr "此订单已付款。在您更改状态之前，订单将保持“保留”状态。"
+
+#: controllers/CryptAPI.php:3181
+msgid "This order was marked as paid, but no crypto payment has been received. It stays on hold, even if the customer pays, until you change its status."
+msgstr "此订单已被标记为已付款，但尚未收到任何加密货币付款。在您更改状态之前，即使客户付款，订单也将保持“保留”状态。"
+
+#: controllers/CryptAPI.php:3181
+msgid "The crypto payments received cover this order in full. It stays on hold until you change its status."
+msgstr "收到的加密货币付款已足以支付此订单的全部金额。在您更改状态之前，订单将保持“保留”状态。"

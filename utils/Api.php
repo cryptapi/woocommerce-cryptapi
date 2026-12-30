@@ -79,7 +79,7 @@ class Api {
         return null;
     }
 
-    public static function check_logs($callback, $coin)
+    public static function check_logs($callback, $coin, $api_key = '')
     {
 
         if (empty($coin) || empty($callback)) {
@@ -90,9 +90,19 @@ class Api {
             'callback' => $callback,
         ];
 
+        // Stores with a BlockBee API key ask BlockBee first; fall back to
+        // CryptAPI in case the address was created before the key was added.
+        if (!empty($api_key)) {
+            $response = self::_request($coin, 'logs', array_merge($params, ['apikey' => $api_key]));
+
+            if (isset($response->status) && $response->status == 'success') {
+                return $response->callbacks;
+            }
+        }
+
         $response = self::_request($coin, 'logs', $params);
 
-        if ($response->status == 'success') {
+        if (isset($response->status) && $response->status == 'success') {
             return $response->callbacks;
         }
 

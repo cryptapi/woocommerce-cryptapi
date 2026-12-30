@@ -3,10 +3,10 @@ Contributors: cryptapi
 Tags: crypto payments, bitcoin, usdt, usdc, stablecoin
 Requires at least: 7.0
 Tested up to: 7.2
-Stable tag: 6.0.0
+Stable tag: 6.0.1
 Requires PHP: 7.4
-WC requires at least: 11.1
-WC tested up to: 11.3.2
+WC requires at least: 11.2
+WC tested up to: 11.4.1
 License: MIT
 
 Accept Bitcoin, Ethereum, USDT, USDC, Solana and other cryptocurrency payments in WooCommerce. No sign-up: funds go straight to your wallet.
@@ -491,7 +491,27 @@ The easiest and fastest way is via our live chat on our [website](https://crypta
 * Translation updates
 * Minor bugfixes
 
+= 6.0.1 =
+* New installs now cancel unpaid orders after 1 hour by default. Your saved setting does not change
+* Partly paid orders now wait for your review when the time to pay runs out
+* Payments that are too large, or arrive late, twice or to an old address, are now noted on the order
+* Payments that arrive within 5 minutes of a price update are now accepted at the previous price
+* If you change the total of an unpaid order, the amount to pay now changes with it
+* Fixed orders that stayed unpaid after a second payment attempt or a price update
+* Fixed "Check for Callbacks" in stores that use a BlockBee API key
+* The payment details of an order are now read-only on the order page
+* Paid orders that you put on hold now stay on hold until you change them
+* Fixed payments that could be lost when the shop updated an order page opened before the payment
+* The first quote now always uses the order's currency
+* The block checkout now accepts orders worth exactly the minimum
+* Closed orders no longer show the payment details
+* Translation updates
+* Minor bugfixes
+
 == Upgrade Notice ==
+
+= 6.0.1 =
+New installs now cancel unpaid orders after 1 hour by default; your saved setting does not change. Partly paid orders now wait for your review when the time to pay runs out.
 
 = 6.0.0 =
 Redesigned payment page. The “QR Code by default” setting was removed. Available QR codes now appear automatically while payment is due.

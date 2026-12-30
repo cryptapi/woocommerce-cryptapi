@@ -781,3 +781,71 @@ msgstr ""
 
 msgid "Please complete your payment using the details below."
 msgstr "Veuillez finaliser votre paiement à l’aide des informations ci-dessous."
+
+#: controllers/CryptAPI.php
+msgid "A partly paid order is not cancelled: its price stops updating and it waits for your review. With \"Never\", customers can wait for a better rate before paying the rest, at your own risk."
+msgstr "Une commande partiellement payée n'est pas annulée : son prix cesse d'être mis à jour et elle attend votre vérification. Avec « Jamais », les clients peuvent attendre un meilleur taux avant de payer le reste, à vos propres risques."
+
+#: controllers/CryptAPI.php
+msgid "A payment was confirmed after this order was cancelled. Please review it."
+msgstr "Un paiement a été confirmé après l'annulation de cette commande. Veuillez le vérifier."
+
+#: controllers/CryptAPI.php
+msgid "A payment was sent to the address of an earlier attempt to pay this order, so it was not counted. Please review it."
+msgstr "Un paiement a été envoyé à l'adresse d'une tentative précédente de paiement de cette commande et n'a donc pas été pris en compte. Veuillez le vérifier."
+
+#: controllers/CryptAPI.php
+msgid "Confirmed payments cover the updated total. Order marked as paid."
+msgstr "Les paiements confirmés couvrent le total mis à jour. Commande marquée comme payée."
+
+#: controllers/CryptAPI.php
+msgid "The time to pay for this order has run out. Please don't send any more payments. If you already sent one, please contact the store."
+msgstr "Le délai pour payer cette commande est écoulé. Veuillez ne plus envoyer de paiement. Si vous en avez déjà envoyé un, veuillez contacter la boutique."
+
+#: controllers/CryptAPI.php
+msgid "The time to pay ran out before the order was fully paid, so it was not marked as paid. Please review the payments received."
+msgstr "Le délai de paiement s'est écoulé avant que la commande ne soit entièrement payée ; elle n'a donc pas été marquée comme payée. Veuillez vérifier les paiements reçus."
+
+#: controllers/CryptAPI.php
+msgid "This order has been cancelled. Please don't send any payment to the address."
+msgstr "Cette commande a été annulée. Veuillez ne pas envoyer de paiement à l'adresse."
+
+#: controllers/CryptAPI.php
+msgid "A payment was confirmed after this order was already paid. Please review it."
+msgstr "Un paiement a été confirmé alors que cette commande était déjà payée. Veuillez le vérifier."
+
+#: controllers/CryptAPI.php
+msgid "The payments could not be checked. Please try again. If it keeps failing, check the plugin settings."
+msgstr "Les paiements n'ont pas pu être vérifiés. Veuillez réessayer. Si le problème persiste, vérifiez les réglages de l'extension."
+
+#: controllers/CryptAPI.php
+msgid "The customer paid more than the order total. Please review the payments received."
+msgstr "Le client a payé plus que le total de la commande. Veuillez vérifier les paiements reçus."
+
+#: controllers/CryptAPI.php:2885
+msgid "Payment address"
+msgstr "Adresse de paiement"
+
+#: controllers/CryptAPI.php:2885
+msgid "Order total in crypto"
+msgstr "Total de la commande en cryptomonnaie"
+
+#: controllers/CryptAPI.php:2885
+msgid "Payments received"
+msgstr "Paiements reçus"
+
+#: controllers/CryptAPI.php:2885
+msgid "Payment deadline"
+msgstr "Date limite de paiement"
+
+#: controllers/CryptAPI.php:3157
+msgid "This order was already paid. It stays on hold until you change its status."
+msgstr "Cette commande était déjà payée. Elle reste en attente jusqu'à ce que vous changiez son état."
+
+#: controllers/CryptAPI.php:3181
+msgid "This order was marked as paid, but no crypto payment has been received. It stays on hold, even if the customer pays, until you change its status."
+msgstr "Cette commande a été marquée comme payée, mais aucun paiement en cryptomonnaie n'a été reçu. Elle reste en attente, même si le client paie, jusqu'à ce que vous changiez son état."
+
+#: controllers/CryptAPI.php:3181
+msgid "The crypto payments received cover this order in full. It stays on hold until you change its status."
+msgstr "Les paiements en cryptomonnaie reçus couvrent la totalité de cette commande. Elle reste en attente jusqu'à ce que vous changiez son état."

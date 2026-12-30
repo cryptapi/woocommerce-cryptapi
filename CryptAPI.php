@@ -3,11 +3,11 @@
 Plugin Name: CryptAPI – Crypto Payment Gateway for WooCommerce
 Plugin URI: https://github.com/cryptapi/woocommerce-cryptapi
 Description: Accept cryptocurrency payments on your WooCommerce website
-Version: 6.0.0
+Version: 6.0.1
 Requires at least: 7.0
 Tested up to: 7.2
-WC requires at least: 11.1
-WC tested up to: 11.3.2
+WC requires at least: 11.2
+WC tested up to: 11.4.1
 Requires PHP: 7.4
 Author: cryptapi
 Author URI: https://cryptapi.io/
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-define('CRYPTAPI_PLUGIN_VERSION', '6.0.0');
+define('CRYPTAPI_PLUGIN_VERSION', '6.0.1');
 define('CRYPTAPI_PLUGIN_FILE', __FILE__);
 define('CRYPTAPI_PLUGIN_PATH', plugin_dir_path(__FILE__));
 define('CRYPTAPI_PLUGIN_URL', plugin_dir_url(__FILE__));
@@ -67,6 +67,8 @@ add_action('plugins_loaded', function () {
     $initialize = new \CryptAPI\Initialize();
     $initialize->initialize();
 
+    add_action('woocommerce_order_status_on-hold', [\CryptAPI\Controllers\WC_CryptAPI_Gateway::class, 'note_held_order'], 10, 2);
+
     // Instantiate the gateway on `init` (not `plugins_loaded`) so that __() calls
     // inside the constructor and init_form_fields() run after the textdomain is
     // available. WP 6.7+ refuses to JIT-load translations before `init`.
@@ -90,6 +92,11 @@ add_filter('cron_schedules', function ($schedules) {
 
     return $schedules;
 });
+
+// "Update" on an order page opened before a payment would otherwise write the old values back.
+add_filter('is_protected_meta', function ($protected, $meta_key) {
+    return $protected || strpos((string) $meta_key, 'cryptapi_') === 0;
+}, 10, 2);
 
 register_activation_hook(__FILE__, function () {
     if (!wp_next_scheduled('cryptapi_cronjob')) {
@@ -147,9 +154,12 @@ function cryptapi_get_minimum(WP_REST_Request $request) {
 
     try {
         $convert = (float) \CryptAPI\Utils\Api::get_conversion($fiat, $coin, (string) $value, false);
-        $minimum = (float) \CryptAPI\Utils\Api::get_info($coin)->minimum_transaction_coin;
+        $info = \CryptAPI\Utils\Api::get_info($coin);
+        $minimum = (is_object($info) && isset($info->minimum_transaction_coin))
+            ? (float) $info->minimum_transaction_coin
+            : 0.0;
 
-        if ($convert > $minimum) {
+        if ($minimum > 0 && $convert >= $minimum) {
             return new WP_REST_Response(['status' => 'success'], 200);
         } else {
             return new WP_REST_Response(['status' => 'error'], 200);
@@ -171,8 +181,10 @@ function cryptapi_update_coin(WP_REST_Request $request) {
     }
 
     if (!$selected) {
-        WC()->session->set('cryptapi_coin', 'none');
-        WC()->session->set('chosen_payment_method', '');
+        if (WC()->session->get('chosen_payment_method') === 'cryptapi') {
+            WC()->session->set('cryptapi_coin', 'none');
+            WC()->session->set('chosen_payment_method', '');
+        }
         return new WP_REST_Response(['success' => true, 'coin' => $coin], 200);
     }
 

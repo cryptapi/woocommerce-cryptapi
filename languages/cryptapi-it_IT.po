@@ -355,7 +355,7 @@ msgid ""
 "Exchanges usually deduct the fee from the sent amount."
 msgstr ""
 "Nota: Se utilizzi un exchange, aggiungi la commissione dell’exchange "
-"all’importo inviato. Gli exchange solitamente detrattono la commissione "
+"all’importo inviato. Gli exchange solitamente detraggono la commissione "
 "dall’importo inviato."
 
 #: controllers/CryptAPI.php:1097
@@ -803,3 +803,71 @@ msgstr ""
 
 msgid "Please complete your payment using the details below."
 msgstr "Completa il pagamento utilizzando i dati riportati di seguito."
+
+#: controllers/CryptAPI.php
+msgid "A partly paid order is not cancelled: its price stops updating and it waits for your review. With \"Never\", customers can wait for a better rate before paying the rest, at your own risk."
+msgstr "Un ordine pagato parzialmente non viene annullato: il prezzo smette di aggiornarsi e l'ordine rimane in attesa della tua verifica. Con «Mai», i clienti possono attendere un tasso di cambio migliore prima di pagare il resto, a tuo rischio."
+
+#: controllers/CryptAPI.php
+msgid "A payment was confirmed after this order was cancelled. Please review it."
+msgstr "Un pagamento è stato confermato dopo l'annullamento di questo ordine. Per favore, verificalo."
+
+#: controllers/CryptAPI.php
+msgid "A payment was sent to the address of an earlier attempt to pay this order, so it was not counted. Please review it."
+msgstr "Un pagamento è stato inviato all'indirizzo di un tentativo precedente di pagare questo ordine, quindi non è stato conteggiato. Per favore, verificalo."
+
+#: controllers/CryptAPI.php
+msgid "Confirmed payments cover the updated total. Order marked as paid."
+msgstr "I pagamenti confermati coprono il totale aggiornato. Ordine contrassegnato come pagato."
+
+#: controllers/CryptAPI.php
+msgid "The time to pay for this order has run out. Please don't send any more payments. If you already sent one, please contact the store."
+msgstr "Il tempo per pagare questo ordine è scaduto. Per favore, non inviare altri pagamenti. Se ne hai già inviato uno, contatta il negozio."
+
+#: controllers/CryptAPI.php
+msgid "The time to pay ran out before the order was fully paid, so it was not marked as paid. Please review the payments received."
+msgstr "Il tempo per pagare è scaduto prima che l'ordine fosse pagato interamente, quindi non è stato contrassegnato come pagato. Per favore, verifica i pagamenti ricevuti."
+
+#: controllers/CryptAPI.php
+msgid "This order has been cancelled. Please don't send any payment to the address."
+msgstr "Questo ordine è stato annullato. Per favore, non inviare alcun pagamento all'indirizzo."
+
+#: controllers/CryptAPI.php
+msgid "A payment was confirmed after this order was already paid. Please review it."
+msgstr "Un pagamento è stato confermato quando questo ordine era già stato pagato. Per favore, verificalo."
+
+#: controllers/CryptAPI.php
+msgid "The payments could not be checked. Please try again. If it keeps failing, check the plugin settings."
+msgstr "Non è stato possibile verificare i pagamenti. Per favore, riprova. Se il problema persiste, controlla le impostazioni del plugin."
+
+#: controllers/CryptAPI.php
+msgid "The customer paid more than the order total. Please review the payments received."
+msgstr "Il cliente ha pagato più del totale dell'ordine. Per favore, verifica i pagamenti ricevuti."
+
+#: controllers/CryptAPI.php:2885
+msgid "Payment address"
+msgstr "Indirizzo di pagamento"
+
+#: controllers/CryptAPI.php:2885
+msgid "Order total in crypto"
+msgstr "Totale dell'ordine in criptovaluta"
+
+#: controllers/CryptAPI.php:2885
+msgid "Payments received"
+msgstr "Pagamenti ricevuti"
+
+#: controllers/CryptAPI.php:2885
+msgid "Payment deadline"
+msgstr "Scadenza del pagamento"
+
+#: controllers/CryptAPI.php:3157
+msgid "This order was already paid. It stays on hold until you change its status."
+msgstr "Questo ordine era già stato pagato. Resta in sospeso finché non ne modifichi lo stato."
+
+#: controllers/CryptAPI.php:3181
+msgid "This order was marked as paid, but no crypto payment has been received. It stays on hold, even if the customer pays, until you change its status."
+msgstr "Questo ordine è stato contrassegnato come pagato, ma non è stato ricevuto alcun pagamento in criptovaluta. Resta in sospeso, anche se il cliente paga, finché non ne modifichi lo stato."
+
+#: controllers/CryptAPI.php:3181
+msgid "The crypto payments received cover this order in full. It stays on hold until you change its status."
+msgstr "I pagamenti in criptovaluta ricevuti coprono l'intero importo di questo ordine. Resta in sospeso finché non ne modifichi lo stato."

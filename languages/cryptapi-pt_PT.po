@@ -791,3 +791,71 @@ msgstr ""
 
 msgid "Please complete your payment using the details below."
 msgstr "Conclua o pagamento com os dados abaixo."
+
+#: controllers/CryptAPI.php
+msgid "A partly paid order is not cancelled: its price stops updating and it waits for your review. With \"Never\", customers can wait for a better rate before paying the rest, at your own risk."
+msgstr "Uma encomenda paga parcialmente não é cancelada: o preço deixa de ser atualizado e a encomenda fica a aguardar a sua revisão. Com «Nunca», os clientes podem esperar por uma taxa de câmbio melhor antes de pagarem o resto, e o risco é da loja."
+
+#: controllers/CryptAPI.php
+msgid "A payment was confirmed after this order was cancelled. Please review it."
+msgstr "Foi confirmado um pagamento após o cancelamento desta encomenda. Por favor, reveja-o."
+
+#: controllers/CryptAPI.php
+msgid "A payment was sent to the address of an earlier attempt to pay this order, so it was not counted. Please review it."
+msgstr "Foi enviado um pagamento para o endereço de uma tentativa anterior de pagar esta encomenda, pelo que não foi tido em conta. Por favor, reveja-o."
+
+#: controllers/CryptAPI.php
+msgid "Confirmed payments cover the updated total. Order marked as paid."
+msgstr "Os pagamentos confirmados cobrem o total atualizado. Encomenda marcada como paga."
+
+#: controllers/CryptAPI.php
+msgid "The time to pay for this order has run out. Please don't send any more payments. If you already sent one, please contact the store."
+msgstr "O prazo para pagar esta encomenda terminou. Por favor, não envie mais pagamentos. Se já enviou um, contacte a loja."
+
+#: controllers/CryptAPI.php
+msgid "The time to pay ran out before the order was fully paid, so it was not marked as paid. Please review the payments received."
+msgstr "O prazo para pagamento terminou antes de a encomenda ficar totalmente paga, pelo que não foi marcada como paga. Por favor, reveja os pagamentos recebidos."
+
+#: controllers/CryptAPI.php
+msgid "This order has been cancelled. Please don't send any payment to the address."
+msgstr "Esta encomenda foi cancelada. Por favor, não envie nenhum pagamento para o endereço."
+
+#: controllers/CryptAPI.php
+msgid "A payment was confirmed after this order was already paid. Please review it."
+msgstr "Foi confirmado um pagamento quando esta encomenda já estava paga. Por favor, reveja-o."
+
+#: controllers/CryptAPI.php
+msgid "The payments could not be checked. Please try again. If it keeps failing, check the plugin settings."
+msgstr "Não foi possível verificar os pagamentos. Por favor, tente novamente. Se o problema persistir, verifique as definições do plugin."
+
+#: controllers/CryptAPI.php
+msgid "The customer paid more than the order total. Please review the payments received."
+msgstr "O cliente pagou mais do que o total da encomenda. Por favor, reveja os pagamentos recebidos."
+
+#: controllers/CryptAPI.php:2885
+msgid "Payment address"
+msgstr "Endereço de pagamento"
+
+#: controllers/CryptAPI.php:2885
+msgid "Order total in crypto"
+msgstr "Total da encomenda em criptomoeda"
+
+#: controllers/CryptAPI.php:2885
+msgid "Payments received"
+msgstr "Pagamentos recebidos"
+
+#: controllers/CryptAPI.php:2885
+msgid "Payment deadline"
+msgstr "Prazo de pagamento"
+
+#: controllers/CryptAPI.php:3157
+msgid "This order was already paid. It stays on hold until you change its status."
+msgstr "Esta encomenda já estava paga. Continua em espera até que altere o estado."
+
+#: controllers/CryptAPI.php:3181
+msgid "This order was marked as paid, but no crypto payment has been received. It stays on hold, even if the customer pays, until you change its status."
+msgstr "Esta encomenda foi marcada como paga, mas não foi recebido nenhum pagamento em criptomoeda. Continua em espera, mesmo que o cliente pague, até que altere o estado."
+
+#: controllers/CryptAPI.php:3181
+msgid "The crypto payments received cover this order in full. It stays on hold until you change its status."
+msgstr "Os pagamentos em criptomoeda recebidos cobrem o valor total desta encomenda. Continua em espera até que altere o estado."
